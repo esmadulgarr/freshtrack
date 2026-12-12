@@ -6,69 +6,102 @@
 <title>FreshTrack analiz paneli</title>
 <meta name="claude:search" content="Gıda tazeliği deneyi için analiz paneli. SD karttaki fotoğrafları, sıcaklık kayıtlarını ve çekim listesini tarayıcıda yükleyip renk farkını (ΔE), sıcaklık grafiklerini ve gereksinim sonuçlarını gösterir. Açık renkli, tablolu ve grafikli bir rapor sayfasıdır; veri dışarı gönderilmez.">
 <style>
-  :root { --ink:#12202B; --muted:#3F4C57; --rule:#C9D3DA; --paper:#FFFFFF; --wash:#F2F5F7;
-          --a:#0E5A6B; --b:#A84A08; --c:#55626B; --x:#6B3FA0; --bad:#8B1A1A; --ok:#14532D; --warn:#FFE9A8; }
+  :root { --ink:#182230; --muted:#5B6776; --rule:#E3E8EF; --paper:#FFFFFF; --wash:#F5F7FA; --ana:#5B3E96; --ana2:#EFEAF8;
+          --a:#0E5A6B; --b:#A84A08; --c:#55626B; --x:#6B3FA0; --bad:#A11D2B; --ok:#146C3A; --warn:#FFF1C2; }
   * { box-sizing:border-box; }
-  body { margin:0; font:16px/1.5 "Segoe UI","Helvetica Neue",Arial,sans-serif; color:var(--ink); background:var(--paper); }
-  .uyari { background:var(--ink); color:#fff; padding:10px 16px; font-weight:600; }
-  .demo { background:var(--warn); color:var(--ink); padding:8px 16px; font-weight:700; border-bottom:3px solid var(--bad); }
-  .hata { background:var(--bad); color:#fff; padding:8px 16px; font-weight:600; }
-  main { max-width:1120px; margin:0 auto; padding:8px 16px 72px; }
-  h1 { font-size:1.6rem; margin:20px 0 4px; }
-  h2 { font-size:1.15rem; margin:38px 0 10px; padding-top:14px; border-top:2px solid var(--ink); }
-  h3 { font-size:1rem; margin:22px 0 6px; }
-  p.not { color:var(--muted); margin:4px 0 10px; max-width:75ch; }
-  .satir { display:flex; flex-wrap:wrap; gap:12px; align-items:end; }
+  [hidden] { display:none !important; }
+  body { margin:0; font:15px/1.55 "Segoe UI","Helvetica Neue",Arial,sans-serif; color:var(--ink); background:var(--wash); }
+  .demo { background:var(--warn); padding:7px 28px; font-weight:700; }
+  .hata { background:var(--bad); color:#fff; padding:8px 28px; font-weight:600; }
+  .govde { display:grid; grid-template-columns:232px minmax(0,1fr); min-height:100vh; }
+  aside { background:var(--paper); border-right:1px solid var(--rule); padding:22px 14px; position:sticky; top:0; height:100vh; display:flex; flex-direction:column; gap:4px; }
+  .marka { font-size:1.35rem; font-weight:800; padding:0 10px; letter-spacing:-.02em; }
+  .marka i { display:block; height:5px; border-radius:3px; margin-top:8px; background:linear-gradient(90deg,#B0457A,#6B4A9E,#3F6FA8,#3E8F7C); }
+  .marka-alt { color:var(--muted); font-size:.82rem; padding:0 10px 14px; }
+  aside button.sekme { background:none; border:0; color:var(--muted); text-align:left; font-weight:600; padding:10px 12px; border-radius:10px; }
+  aside button.sekme:hover { background:var(--wash); }
+  aside button.sekme.acik { background:var(--ana2); color:var(--ana); font-weight:800; }
+  .uyari { margin-top:auto; color:var(--muted); font-size:.76rem; padding:10px; border-top:1px solid var(--rule); }
+  main { padding:26px 32px 72px; max-width:1180px; width:100%; }
+  h1 { font-size:1.55rem; margin:0 0 2px; letter-spacing:-.01em; }
+  h2 { font-size:1.08rem; margin:0 0 8px; }
+  h3 { font-size:.98rem; margin:20px 0 6px; }
+  p.not { color:var(--muted); margin:2px 0 14px; max-width:80ch; }
+  .panel { background:var(--paper); border:1px solid var(--rule); border-radius:16px; padding:20px 22px; margin-top:18px; box-shadow:0 1px 3px rgba(24,34,48,.05); }
+  .satir { display:flex; flex-wrap:wrap; gap:10px; align-items:end; }
   label { display:block; font-weight:600; margin-bottom:4px; }
-  select,input,button,textarea { font:inherit; padding:8px 10px; border:2px solid var(--ink); border-radius:4px; background:#fff; color:var(--ink); min-height:42px; }
+  select,input,button,textarea { font:inherit; padding:8px 12px; border:1px solid #C5CDD8; border-radius:10px; background:#fff; color:var(--ink); min-height:40px; }
   input[type=number] { width:96px; }
-  button,.dugme { background:var(--a); color:#fff; border-color:var(--a); font-weight:700; cursor:pointer; }
-  button.ikincil { background:#fff; color:var(--a); }
+  button,.dugme { background:var(--ana); color:#fff; border-color:var(--ana); font-weight:700; cursor:pointer; }
+  button.ikincil { background:#fff; color:var(--ana); border-color:#CFC3E8; }
   button:disabled { opacity:.55; cursor:not-allowed; }
   :focus-visible { outline:3px solid #1D6FEB; outline-offset:2px; }
-  .birak { border:3px dashed var(--muted); padding:18px; background:var(--wash); }
-  .birak.uzerinde { border-color:var(--a); background:#E3F0F3; }
-  .kartlar { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
-  .kutu { background:var(--wash); border-left:6px solid var(--a); padding:10px 14px; }
-  .kutu.kotu { background:var(--warn); border-left-color:var(--bad); }
-  .kutu b { display:block; font-size:1.25rem; font-variant-numeric:tabular-nums; }
-  .grafik { width:100%; height:auto; background:#fff; border:1px solid var(--rule); display:block; }
-  .grafik text { font:13px "Segoe UI",Arial,sans-serif; fill:#3F4C57; }
-  .lejant { display:flex; flex-wrap:wrap; gap:6px 18px; margin:6px 0 4px; font-size:.92rem; }
+  .birak { border:2px dashed #CFC3E8; border-radius:16px; padding:18px 22px; background:var(--paper); margin-top:18px; }
+  .birak.uzerinde { border-color:var(--ana); background:var(--ana2); }
+  body.dolu .birak { padding:10px 14px; }
+  body.dolu .birak .aciklama { display:none; }
+  .ozet { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px; margin-top:18px; }
+  .ozet div { background:var(--paper); border:1px solid var(--rule); border-top:4px solid var(--renk,var(--ana)); border-radius:14px; padding:14px 16px; }
+  .ozet span { color:var(--muted); font-size:.84rem; font-weight:600; }
+  .ozet b { display:block; font-size:1.9rem; line-height:1.25; font-variant-numeric:tabular-nums; }
+  .ozet small { color:var(--muted); }
+  .ikili { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; margin-top:12px; }
+  .ikili figure { margin:0; } .ikili img { width:100%; border-radius:12px; display:block; } .ikili figcaption { margin-top:6px; font-weight:600; }
+  .serit { display:flex; gap:14px; align-items:center; padding:9px 0; border-top:1px solid var(--rule); }
+  .serit > b { width:64px; flex:none; }
+  .serit > div { display:flex; gap:6px; overflow-x:auto; padding:3px; }
+  button.renk { width:64px; flex:none; padding:0; min-height:0; border:0; background:none; color:var(--muted); font-size:.8rem; font-weight:600; }
+  button.renk i { display:block; height:46px; border-radius:9px; border:1px solid rgba(0,0,0,.12); margin-bottom:3px; }
+  .kartlar { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; }
+  .kutu { background:var(--wash); border-radius:10px; padding:10px 14px; }
+  .kutu.kotu { background:var(--warn); }
+  .kutu b { display:block; font-size:1.2rem; font-variant-numeric:tabular-nums; }
+  .grafik { width:100%; height:auto; display:block; }
+  .grafik text { font:13px "Segoe UI",Arial,sans-serif; fill:#5B6776; }
+  .lejant { display:flex; flex-wrap:wrap; gap:6px 18px; margin:6px 0 4px; font-size:.9rem; }
   .lejant span { display:inline-flex; align-items:center; gap:6px; }
   table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; margin:6px 0 14px; }
-  th,td { border:1px solid var(--rule); padding:5px 8px; text-align:left; vertical-align:middle; }
-  th { background:var(--wash); position:sticky; top:0; }
-  .kaydir { overflow-x:auto; max-height:560px; overflow-y:auto; }
+  th,td { border-bottom:1px solid var(--rule); padding:7px 9px; text-align:left; vertical-align:middle; }
+  th { background:var(--wash); position:sticky; top:0; font-size:.82rem; color:var(--muted); }
+  .kaydir { overflow-x:auto; max-height:600px; overflow-y:auto; }
   .kaydir.kisa { max-height:none; }
   .rozet { font-weight:800; } .rozet.evet { color:var(--ok); } .rozet.hayir { color:var(--bad); } .rozet.bos { color:var(--muted); }
-  img.kucuk { width:56px; height:42px; object-fit:cover; border:1px solid var(--ink); cursor:pointer; display:block; }
-  tr.kotu td { background:#FFF3CF; }
-  canvas.onizleme { max-width:100%; border:2px solid var(--ink); display:block; }
-  dialog { max-width:96vw; border:3px solid var(--ink); padding:14px; }
-  dialog::backdrop { background:rgba(18,32,43,.6); }
-  details { border:1px solid var(--rule); padding:10px 14px; margin-top:12px; background:#fff; }
+  img.kucuk { width:56px; height:42px; object-fit:cover; border-radius:6px; cursor:pointer; display:block; }
+  tr.kotu td { background:#FFF8E0; }
+  canvas.onizleme { max-width:100%; border-radius:10px; display:block; margin-top:10px; }
+  dialog { max-width:96vw; border:0; border-radius:16px; padding:18px; box-shadow:0 20px 60px rgba(24,34,48,.3); }
+  dialog::backdrop { background:rgba(24,34,48,.55); }
+  details { border:1px solid var(--rule); border-radius:10px; padding:10px 14px; margin-top:12px; }
   summary { font-weight:700; cursor:pointer; }
   .mesaj { font-weight:600; min-height:1.4em; margin-top:8px; }
   .mesaj.hata { background:none; color:var(--bad); padding:0; }
-  code { background:var(--wash); padding:1px 5px; }
+  code { background:var(--wash); padding:1px 5px; border-radius:4px; }
   textarea.kopya { width:min(860px,88vw); height:320px; font:13px/1.4 Consolas,monospace; }
+  .sayfa + .sayfa:not([hidden]) { margin-top:40px; }
+  #dilDugme { position:fixed; top:14px; right:20px; z-index:5; display:flex; gap:2px; padding:4px; min-height:0; background:#fff; border:1px solid #CFC3E8; border-radius:999px; box-shadow:0 2px 8px rgba(24,34,48,.12); }
+  #dilDugme span { padding:4px 14px; border-radius:999px; color:var(--muted); }
+  #dilDugme span.secili { background:var(--ana); color:#fff; }
+  @media (max-width:760px) { .govde { display:block; } aside { position:static; height:auto; flex-direction:row; flex-wrap:wrap; }
+    .marka,.marka-alt { width:100%; } .uyari { width:100%; } main { padding:16px 12px 48px; } }
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="uyari" role="note">Eğitim prototipi: gıdanın tüketilebilirliğine karar vermez. Bu sayfa yalnızca ölçümleri gösterir.</div>
+<button id="dilDugme" type="button" aria-label="Dil / Language"><span data-d="tr">TR</span><span data-d="en">EN</span></button>
+<div class="govde">
+<aside><div class="marka">FreshTrack<i></i></div><div class="marka-alt">Akıllı gıda tazeliği takibi</div>
+<button class="sekme acik" data-s="hepsi">Tümünü göster</button><button class="sekme" data-s="ozet">Özet</button><button class="sekme" data-s="grafik">Grafikler</button><button class="sekme" data-s="foto">Fotoğraflar</button><button class="sekme" data-s="ph">pH</button><button class="sekme" data-s="gerek">Gereksinimler</button><button class="sekme" data-s="veri">Veri ve dışa aktar</button>
+<div class="uyari" role="note">Eğitim prototipi: gıdanın tüketilebilirliğine karar vermez. Bu sayfa yalnızca ölçümleri gösterir.</div></aside>
+<div>
 <div class="demo" id="demoBant" hidden>ÖRNEK VERİ: ekrandaki her şey üretilmiş sahte veridir, gerçek sonuç değildir.</div>
 <div class="hata" id="hataBant" hidden></div>
 <main>
-  <h1>FreshTrack analiz paneli</h1>
-  <p class="not">Deney bittikten sonra SD karttaki dosyalar bu sayfaya yüklenir. Sayfa tarayıcıda çalışır; sunucu, internet ve kurulum gerekmez. Dosyalar bilgisayardan dışarı gönderilmez.</p>
-
-  <h2>1. Veriyi yükle</h2>
-  <div class="birak" id="birak">
+<div class="sayfa" id="s-ozet">
+<h1>Deney özeti</h1><p class="not">Renk ölçümü Python (analiz.py) ile yapılır; panel sonuçları <code>sonuc.csv</code> dosyasından okur.</p>
+<div class="birak" id="birak">
 
 
-    <p style="margin-top:0"><b>SD kartın tamamını (veya klasörlerini) seçin</b>: <code>foto</code> klasöründeki fotoğraflar, <code>sicaklik.csv</code>, <code>cekimler.csv</code> ve varsa <code>ph.csv</code>. Dosyaları buraya sürükleyip de bırakabilirsiniz.</p>
+    <p class="aciklama" style="margin-top:0"><b>SD kartın tamamını (veya klasörlerini) seçin</b>: <code>foto</code> klasöründeki fotoğraflar, <code>sicaklik.csv</code>, <code>cekimler.csv</code>, <code>analiz.py</code> çıktısı <code>sonuc.csv</code> ve varsa <code>ph.csv</code>. Dosyaları buraya sürükleyip de bırakabilirsiniz.</p>
     <div class="satir">
       <button id="klasorSec">Klasör seç</button>
       <button class="ikincil" id="dosyaSec">Dosya seç</button>
@@ -79,7 +112,49 @@
     <input type="file" id="dosyaGirdi" multiple accept=".jpg,.jpeg,.csv,.txt" hidden>
     <div class="mesaj" id="yukMesaj" role="status"></div>
   </div>
-  <p class="not">ESP32-CAM'in SD karta yazdığı dosyalar: <code>/foto/D1_A2_2026-12-09_090012.jpg</code> (deney, kap, tarih, saat); <code>sicaklik.csv</code> (<code>zaman,buzdolabi_C,oda_C,nem_yuzde,durum</code>); <code>cekimler.csv</code> (<code>zaman,deney,kap,dosya</code>). pH sayfadan girilir ya da <code>ph.csv</code> (<code>deney,grup,saat,ph</code>) yüklenir. Zaman <code>YYYY-MM-DD HH:MM:SS</code> yerel saattir (UTC+3). İnternetsiz çalışırken yazılan <code>saat_yok_...</code> kayıtlarının saati bilinmez; analize girmez, sayısı aşağıda gösterilir.</p>
+<div class="ozet" id="ozet"></div>
+<section class="panel"><h2>ΔE ve pH ilişkisi</h2><p class="not">Her nokta bir pH ölçüm saatidir (kapların ortalama ΔE'si).</p><div id="ozPh"></div><div class="lejant" id="ozPhL"></div></section>
+<section class="panel"><h2>Soğuk ve oda karşılaştırması</h2><p class="not">Takip kaplarının (A1–A3 ve B1–B3) ortalama ΔE değeri; saat en yakın 12'ye yuvarlanır.</p><div id="ozAB"></div><div class="lejant" id="ozABL"></div></section>
+<section class="panel"><h2>İlk ve son fotoğraf</h2><div class="satir"><div><label for="ikiKap">Kap</label><select id="ikiKap"></select></div></div><div class="ikili" id="ikili"></div></section>
+<section class="panel"><h2>Etiketin renk değişimi</h2><p class="not">Her kutu bir fotoğraftır; renk, Python’un ölçtüğü Lab değeridir, altındaki sayı ΔE’dir. Kutuya tıklayınca fotoğraf açılır.</p><div class="satir"><div><label for="seritD">Deney</label><select id="seritD"></select></div></div><div id="serit"></div></section>
+</div>
+<div class="sayfa" id="s-grafik">
+<h1>Sıcaklık ve renk farkı</h1><p class="not">Aynı zaman ekseninde sıcaklık ve ΔE. A düz, B kesikli, C noktalı çizgidir.</p>
+<section class="panel"><div id="gSic"></div><div class="lejant" id="lSic"></div>
+  <div id="gDe"></div><div class="lejant" id="lDe"></div>
+
+  </section>
+<section class="panel"><h2>ΔE ve ortam sıcaklığında geçen süre</h2>
+  <p class="not">Her nokta bir fotoğraftır. Yatay eksen, kabın o fotoğrafa kadar 10 °C üstünde geçirdiği süredir (ortam sensörü: A ve C1–C3 buzdolabı, diğerleri oda). Dikey eksen ΔE'dir.</p>
+  <div id="gSure"></div><div class="lejant" id="lSure"></div></section>
+</div>
+<div class="sayfa" id="s-foto">
+<h1>Fotoğraflar</h1><p class="not">Her fotoğraf, çekildiği andaki sıcaklıkla birlikte.</p>
+<section class="panel"><div class="satir"><div><label for="filtre">Numune</label><select id="filtre"></select></div></div>
+  <div class="kaydir"><table id="fotoTablo"></table></div></section>
+</div>
+<div class="sayfa" id="s-ph">
+<h1>pH ölçümleri</h1><p class="not">Kalibre pH metre sonuçları.</p>
+<section class="panel"><p class="not">Kalibre pH metre sonuçları. <code>ph.csv</code> yüklenebilir veya elle girilebilir. Aynı deney, grup ve saat için yeni giriş düzeltme sayılır; en sonuncusu kullanılır, eski satır listede kalır.</p>
+  <div class="satir">
+    <div><label for="phD">Deney</label><select id="phD"><option>1</option><option>2</option></select></div>
+    <div><label for="phG">Grup</label><select id="phG"><option>A</option><option>B</option></select></div>
+    <div><label for="phS">Saat</label><select id="phS"><option>24</option><option>48</option><option>72</option></select></div>
+    <div><label for="phV">pH</label><input type="number" id="phV" step="0.01" min="0" max="14"></div>
+    <button id="phEkle">Ekle</button>
+    <button class="ikincil" id="phIndir">ph.csv kaydet</button>
+  </div>
+  <div class="mesaj" id="phMesaj" role="status"></div>
+  <div id="phTablo"></div></section>
+</div>
+<div class="sayfa" id="s-gerek">
+<h1>Gereksinim sonuçları</h1><p class="not">"Veri eksik" yeterli ölçüm olmadığı anlamına gelir; başarısızlık değildir.</p>
+<section class="panel"><div id="sonuclar"></div></section>
+</div>
+<div class="sayfa" id="s-veri">
+<h1>Veri ve dışa aktar</h1><p class="not">Veri kalitesi, dosya kuralları ve CSV çıktısı.</p>
+<section class="panel"><h2>Veri durumu</h2><div class="kartlar" id="kartlar"></div>
+  <div id="kaliteDetay"></div></section><section class="panel"><h2>Dosya biçimleri</h2><p class="not">ESP32-CAM'in SD karta yazdığı dosyalar: <code>/foto/D1_A2_2026-12-09_090012.jpg</code> (deney, kap, tarih, saat); <code>sicaklik.csv</code> (<code>zaman,buzdolabi_C,oda_C,nem_yuzde,durum</code>); <code>cekimler.csv</code> (<code>zaman,deney,kap,dosya</code>). pH sayfadan girilir ya da <code>ph.csv</code> (<code>deney,grup,saat,ph</code>) yüklenir. Zaman <code>YYYY-MM-DD HH:MM:SS</code> yerel saattir (UTC+3). İnternetsiz çalışırken yazılan <code>saat_yok_...</code> kayıtlarının saati bilinmez; analize girmez, sayısı aşağıda gösterilir.</p>
 
   <details>
     <summary>Dosya adı ve kod kuralları</summary>
@@ -90,69 +165,13 @@
       <li>Deney <b>9</b>: sıvı testi (R9). Kap A = sirke, B = su, C = gazlı su (her biri için 3 kap).</li>
       <li>Ortam sıcaklığı: A kapları ve C1–C3 buzdolabı sensöründen, diğerleri oda sensöründen okunur.</li>
     </ul>
-  </details>
-
-  <details id="kalibreDetay">
-    <summary>Kalibrasyon: etiket ve referans kartı bölgeleri</summary>
-    <p class="not">Bölgeler piksel cinsinden (x, y, genişlik, yükseklik) ve aşağıdaki <b>referans çözünürlüğe</b> göre yazılır. Fotoğraf başka boyutta ise bölgeler otomatik ölçeklenir. Kutu ve kamera sabit olduğu için bölgeler her fotoğrafta aynıdır. Dikdörtgenler etiketi ve kartı tam kaplayana kadar değiştirin, sonra "Yeniden ölç"e basın. Referans kartın gerçek RGB değeri PDF'te varsayım olarak 180'dir; gerçek kartı ölçüp güncelleyin.</p>
-    <div class="satir">
-      <div><label for="kfoto">Önizleme fotoğrafı</label><select id="kfoto"></select></div>
-      <div><label>Referans çözünürlük (g × y)</label>
-        <input type="number" id="rw" min="1" aria-label="Referans genişlik"> <input type="number" id="rh" min="1" aria-label="Referans yükseklik"></div>
-    </div>
-    <div class="satir" style="margin-top:10px">
-      <div><label>Etiket (x, y, g, y)</label>
-        <input type="number" id="ex" aria-label="Etiket x"> <input type="number" id="ey" aria-label="Etiket y"> <input type="number" id="ew" aria-label="Etiket genişlik"> <input type="number" id="eh" aria-label="Etiket yükseklik"></div>
-      <div><label>Kart (x, y, g, y)</label>
-        <input type="number" id="kx" aria-label="Kart x"> <input type="number" id="ky" aria-label="Kart y"> <input type="number" id="kw" aria-label="Kart genişlik"> <input type="number" id="kh" aria-label="Kart yükseklik"></div>
-      <div><label>Kartın gerçek RGB'si</label>
-        <input type="number" id="kr" min="1" max="255" aria-label="Kart R"> <input type="number" id="kg" min="1" max="255" aria-label="Kart G"> <input type="number" id="kb" min="1" max="255" aria-label="Kart B"></div>
-      <button id="yenidenOlc">Yeniden ölç</button>
-    </div>
-    <div class="mesaj" id="kOlcum"></div>
-    <canvas class="onizleme" id="kCanvas" width="10" height="10" aria-label="Kalibrasyon önizlemesi"></canvas>
-  </details>
-
-  <h2>2. Veri durumu</h2>
-  <div class="kartlar" id="kartlar"></div>
-  <div id="kaliteDetay"></div>
-
-  <h2>3. Sıcaklık ve renk farkı (ΔE)</h2>
-  <p class="not">Üstte sıcaklık, altta aynı zaman ekseninde ΔE. Üstteki dikey gri çizgiler fotoğrafların çekildiği anlardır. ΔE her kabın ilk (0. saat) fotoğrafına göre hesaplanır. Gruplar renge ek olarak çizgi tipiyle ayrılır: A düz, B kesikli, C noktalı.</p>
-  <div id="gSic"></div><div class="lejant" id="lSic"></div>
-  <div id="gDe"></div><div class="lejant" id="lDe"></div>
-
-  <h3>ΔE ve ortam sıcaklığında geçen süre</h3>
-  <p class="not">Her nokta bir fotoğraftır. Yatay eksen, kabın o fotoğrafa kadar 10 °C üstünde geçirdiği süredir (ortam sensörü: A ve C1–C3 buzdolabı, diğerleri oda). Dikey eksen ΔE'dir.</p>
-  <div id="gSure"></div><div class="lejant" id="lSure"></div>
-
-  <h2>4. Gereksinim sonuçları</h2>
-  <p class="not">PDF'teki doğrulama yöntemlerinin hesapları. "Veri eksik" yeterli ölçüm olmadığı anlamına gelir; başarısızlık değildir.</p>
-  <div id="sonuclar"></div>
-
-
-  <h2>5. pH ölçümleri</h2>
-  <p class="not">Kalibre pH metre sonuçları. <code>ph.csv</code> yüklenebilir veya elle girilebilir. Aynı deney, grup ve saat için yeni giriş düzeltme sayılır; en sonuncusu kullanılır, eski satır listede kalır.</p>
-  <div class="satir">
-    <div><label for="phD">Deney</label><select id="phD"><option>1</option><option>2</option></select></div>
-    <div><label for="phG">Grup</label><select id="phG"><option>A</option><option>B</option></select></div>
-    <div><label for="phS">Saat</label><select id="phS"><option>24</option><option>48</option><option>72</option></select></div>
-    <div><label for="phV">pH</label><input type="number" id="phV" step="0.01" min="0" max="14"></div>
-    <button id="phEkle">Ekle</button>
-    <button class="ikincil" id="phIndir">ph.csv kaydet</button>
-  </div>
-  <div class="mesaj" id="phMesaj" role="status"></div>
-  <div id="phTablo"></div>
-
-  <h2>6. Fotoğraf ve çekildiği sıcaklık</h2>
-  <div class="satir"><div><label for="filtre">Numune</label><select id="filtre"></select></div></div>
-  <div class="kaydir"><table id="fotoTablo"></table></div>
-
-  <h2>7. Dışa aktar (R12)</h2>
-  <p class="not">Her fotoğraf bir satırdır. pH yalnızca 24/48/72. saat fotoğraflarında dolu olur. Kaydet'e basınca tarayıcı onay ister; kaydedilemezse metin kutusu açılır, oradan kopyalayabilirsiniz.</p>
+  </details></section><section class="panel"><h2>Dışa aktar (R12)</h2><p class="not">Her fotoğraf bir satırdır. pH yalnızca 24/48/72. saat fotoğraflarında dolu olur. Kaydet'e basınca tarayıcı onay ister; kaydedilemezse metin kutusu açılır, oradan kopyalayabilirsiniz.</p>
   <div class="satir"><button id="csvVirgul">CSV kaydet (virgül)</button><button class="ikincil" id="csvNokta">CSV kaydet (noktalı virgül, Türkçe Excel)</button></div>
-  <div class="mesaj" id="disMesaj" role="status"></div>
+  <div class="mesaj" id="disMesaj" role="status"></div></section>
+</div>
 </main>
+</div>
+</div>
 
 <dialog id="dlg"><div class="satir" style="justify-content:space-between"><b id="dlgBaslik"></b><button id="dlgKapat" class="ikincil">Kapat</button></div><canvas id="dlgCanvas" class="onizleme" width="10" height="10"></canvas><div id="dlgBilgi" class="not"></div></dialog>
 <dialog id="dlgKopya"><div class="satir" style="justify-content:space-between"><b id="kopyaBaslik"></b><span><button id="kopyaDugme">Kopyala</button> <button id="kopyaKapat" class="ikincil">Kapat</button></span></div><textarea class="kopya" id="kopyaMetin" readonly aria-label="Dosya içeriği"></textarea><div class="mesaj" id="kopyaMesaj" role="status"></div></dialog>
@@ -210,20 +229,10 @@ function rgb2lab(r, g, b) {
 const deltaE = (p, q) => Math.sqrt((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2);      // CIE76: PDF formülü
 
 /* ====================== Durum ====================== */
-const REF_VARSAYILAN = [1600, 1200];    // OV2640 UXGA
 const S = {
-   photos: [], temps: [], ph: [], log: [], sicHam: [], zamansiz: [], sicSay: null, demo: false, roiOnceki: null,
-   roi: { etiket: [1000, 450, 200, 200], kart: [400, 450, 200, 200], gercek: [180, 180, 180], ref: REF_VARSAYILAN.slice() },
+   py: new Map(), photos: [], temps: [], ph: [], log: [], sicHam: [], zamansiz: [], sicSay: null, demo: false,
    maxBosluk: 900, esik: 10,
 };
-const kayitliRoi = LS.al('freshtrack_roi');
-if (kayitliRoi) {
-   try {
-     const r = JSON.parse(kayitliRoi);
-     if (r.etiket && r.kart && r.gercek) S.roi = { etiket: r.etiket, kart: r.kart, gercek: r.gercek, ref: (Array.isArray(r.ref) && r.ref[0] > 0 && r.ref[1] > 0) ? r.ref : REF_VARSAYILAN.slice() };
-   } catch (e) {}
-}
-
 const DESEN_DENEY = /^D(\d+)-([ABC])(\d+)$/, DESEN_SIVI = /^S-(SIRKE|SU|GAZLI)(\d+)$/;
 const SIVI_AD = { A: 'SIRKE', B: 'SU', C: 'GAZLI' };
 function numuneAyir(k) {
@@ -284,18 +293,19 @@ async function dosyalariYukle(liste) {
 
   const dosyalar = [...liste];
   const mesaj = $('#yukMesaj'); mesaj.className = 'mesaj'; mesaj.textContent = 'Dosyalar okunuyor...';
-  const jpg = dosyalar.filter((d) => /\.jpe?g$/i.test(d.name));
+  const jpg = dosyalar.filter((d) => /\.jpe?g$/i.test(d.name) && !/^roi_kontrol/i.test(d.name));
   const csvler = dosyalar.filter((d) => /\.(csv|txt)$/i.test(d.name));
   let temp = 0, logN = 0, phN = 0, atlanan = [];
   for (const d of csvler) {
     const ad = d.name.toLowerCase(), satir = csvOku(await d.text());
-    if (ad.includes('sicaklik')) { S.sicHam = S.sicHam.concat(satir); temp += satir.length; }
+    if (ad.startsWith('sonuc')) { satir.forEach((s) => { const lab = [num(s.l), num(s.a), num(s.b)], de = num(s.deltae); if (s.dosya && de !== null && !lab.includes(null)) S.py.set(baz(s.dosya), { lab, de }); }); }
+    else if (ad.includes('sicaklik')) { S.sicHam = S.sicHam.concat(satir); temp += satir.length; }
     else if (ad.includes('cekimler')) {
       logEkle(satir.map((s) => { const kap = (s.kap || '').toUpperCase(), dn = (s.deney || '').trim(); return { dosya: s.dosya, numune_kodu: dn && kap ? `D${dn}-${kap}` : '', cekim_zamani: s.zaman, sure_ms: s.sure_ms, _cekimler: true }; }));
       logN += satir.length;
     }
     else if (ad.includes('foto_log') || ad.includes('fotolog')) { logEkle(satir); logN += satir.length; }
-    else if (ad.includes('ph')) { satir.forEach((s) => { const p = { deney: +s.deney, grup: (s.grup || '').toUpperCase(), saat: +s.saat, ph: num(s.ph) }; if (p.ph !== null && [1, 2].includes(p.deney) && ['A', 'B'].includes(p.grup)) { S.ph.push(p); phN++; } }); }
+    else if (ad.includes('ph')) { satir.forEach((s) => { const p = { deney: +s.deney, grup: (s.grup || (s.kap || '').charAt(0)).toUpperCase(), saat: +s.saat, ph: num(s.ph) }; if (p.ph !== null && [1, 2].includes(p.deney) && ['A', 'B'].includes(p.grup)) { S.ph.push(p); phN++; } }); }
     else atlanan.push(d.name);
   }
   if (temp) sicaklikKur();
@@ -308,7 +318,7 @@ async function dosyalariYukle(liste) {
     if (p.zamansiz) { S.zamansiz.push(d.name); zamansizYeni++; } else { S.photos.push(p); yeni++; }
   }
   mesaj.textContent = `${yeni} fotoğraf, ${temp} sıcaklık satırı, ${logN} çekim kaydı, ${phN} pH satırı okundu.` + (zamansizYeni ? ` ${zamansizYeni} fotoğrafın saati bilinmiyor, analize alınmadı.` : '') + (atlanan.length ? ` Tanınmayan dosyalar: ${atlanan.join(', ')}` : '');
-  await olcVeCiz();
+  goster();
 }
 function fotoKaydi(file, logSatir) {
   const a = adAyir(file.name);
@@ -325,45 +335,9 @@ function fotoKaydi(file, logSatir) {
   return { file, numune, t, uyari, ...numuneAyir(numune) };
 }
 
-/* ====================== Ölçüm (F5) ====================== */
-function roiPx(roi, W, H) { const [rw, rh] = S.roi.ref; return [roi[0] * W / rw, roi[1] * H / rh, roi[2] * W / rw, roi[3] * H / rh].map(Math.round); }
-function medyanRoi(ctx, roi, W, H, ad) {
-  const [x, y, w, h] = roiPx(roi, W, H);
-  if (w <= 0 || h <= 0 || x < 0 || y < 0 || x + w > W || y + h > H) throw new Error(`${ad} bölgesi görüntü dışında (görüntü ${W}x${H})`);
-  if (w * h < 100) throw new Error(`${ad} alanı 100 pikselden küçük`);
-  const d = ctx.getImageData(x, y, w, h).data, hist = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)];
-  for (let i = 0; i < d.length; i += 4) { hist[0][d[i]]++; hist[1][d[i + 1]]++; hist[2][d[i + 2]]++; }
-  const n = w * h;
-  return hist.map((hh) => { let s = 0; for (let v = 0; v < 256; v++) { s += hh[v]; if (s >= n / 2) return v; } return 255; });
-}
-async function olc(file) {
-  const bmp = await createImageBitmap(file);
-  const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
-  const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(bmp, 0, 0); bmp.close?.();
-  const o = { W: c.width, H: c.height };
-  try { o.rgbE = medyanRoi(ctx, S.roi.etiket, c.width, c.height, 'Etiket'); o.rgbK = medyanRoi(ctx, S.roi.kart, c.width, c.height, 'Referans kart'); }
-  catch (e) { o.hata = e.message; }
-  return o;
-}
-function duzelt(rgbE, rgbK) {
-  if (Math.min(...rgbK) < 20) throw new Error('Referans kart çok karanlık: düzeltme güvenilmez');
-  if (Math.max(...rgbK) >= 250) throw new Error('Referans kart aşırı parlak: düzeltme güvenilmez');
-  return rgbE.map((v, i) => Math.min(255, Math.max(0, v * S.roi.gercek[i] / rgbK[i])));
-}
-async function olcVeCiz() {
-  const ilerleme = $('#yukMesaj'); const toplam = S.photos.length;
-  for (let i = 0; i < toplam; i++) {
-    const p = S.photos[i];
-    if (!p.olcum) {
-      ilerleme.textContent = `Fotoğraflar ölçülüyor: ${i + 1} / ${toplam}`;
-
-
-      try { p.olcum = await olc(p.file); } catch (e) { p.olcum = { hata: 'Fotoğraf çözülemedi: ' + e.message }; }
-      if (i % 8 === 7) await sleep0();
-    }
-  }
+function goster() {
   türet(); ciz();
-  if (toplam) ilerleme.textContent = `Hazır: ${toplam} fotoğraf ölçüldü.`;
+  if (S.photos.length) $('#yukMesaj').textContent = S.py.size ? `Hazır: ${S.photos.filter((p) => p.de != null).length} / ${S.photos.length} fotoğrafın Python sonucu var.` : 'Fotoğraflar yüklendi. ΔE için sonuc.csv dosyasını da yükleyin (önce analiz.py çalıştırın).';
 }
 function sureUstu(sensor, bas, bit, esik = S.esik) {
   const pts = S.temps.filter((r) => r[sensor] != null && r.t >= bas && r.t <= bit);
@@ -387,9 +361,9 @@ function türet() {
   S.photos.sort((a, b) => a.t - b.t || a.file.name.localeCompare(b.file.name));
   const taban = {};
   for (const p of S.photos) {
-    p.hata = p.olcum?.hata || null; p.lab = null; p.de = null; p.saat = null; p.duz = null;
-    if (!p.hata) { try { p.duz = duzelt(p.olcum.rgbE, p.olcum.rgbK); p.lab = rgb2lab(...p.duz); } catch (e) { p.hata = e.message; } }
-    if (p.lab) { const b = (taban[p.numune] ||= p); p.de = deltaE(p.lab, b.lab); p.saat = (p.t - b.t) / 3600; p.baz = b; }
+    const py = S.py.get(baz(p.file.name));
+    p.hata = S.py.size && !py ? 'sonuc.csv içinde yok' : null; p.lab = py ? py.lab : null; p.de = null; p.saat = null;
+    if (p.lab) { const b = (taban[p.numune] ||= p); p.de = py.de; p.saat = (p.t - b.t) / 3600; p.baz = b; }
     p.sensor = ortamSensor(p.numune);
     // fotoğrafın ortam sensöründen, geçerli değeri olan en yakın kayıt (R8: ≤ 5 dk)
     const ana = enYakin(p.t, p.sensor), r = ana || null;
@@ -520,7 +494,7 @@ function aralik(vals, pay = 0.08) { let a = Math.min(...vals), b = Math.max(...v
 function ciz() {
   const P = S.photos, T = S.temps, dolu = P.some((p) => p.de != null);
   $('#demoBant').hidden = !S.demo;
-  kartlariCiz(); phCiz(); fotoTablosu(); sonuclariCiz(); kalibreListe();
+  kartlariCiz(); phCiz(); fotoTablosu(); sonuclariCiz(); ozetCiz();
   const zam = [...T.map((r) => r.t), ...P.map((p) => p.t)];
   if (!zam.length) { $('#gSic').innerHTML = $('#gDe').innerHTML = $('#gSure').innerHTML = '<p class="not">Henüz veri yok.</p>'; $('#lSic').innerHTML = $('#lDe').innerHTML = $('#lSure').innerHTML = ''; return; }
   const x0 = Math.min(...zam), x1 = Math.max(...zam), xf = (v) => zStr(v);
@@ -547,6 +521,76 @@ function ciz() {
   $('#gSure').innerHTML = grafik({ etiket: 'ΔE ve 10 °C üstü süre', x0: 0, x1: Math.max(1, ...xs) * 1.05, y0: Math.min(0, ...ys), y1: Math.max(...ys) * 1.08 + 0.1, xFmt: (v) => v.toFixed(0) + ' sa', yEtiket: 'ΔE', seri: sd, h: 320 });
   $('#lSure').innerHTML = lejantHtml(Object.keys(dg).sort().map((g) => ({ ad: GRUP_STIL[g].ad, hex: GRUP_STIL[g].hex, sekil: GRUP_STIL[g].sekil })));
 }
+
+/* ====================== Özet sayfası ====================== */
+function lab2rgb([L, a, b]) {
+  const fy = (L + 16) / 116, fx = fy + a / 500, fz = fy - b / 200, h = (t) => t ** 3 > 216 / 24389 ? t ** 3 : (116 * t - 16) / (24389 / 27);
+  const X = h(fx) * 0.95047, Y = h(fy), Z = h(fz) * 1.08883;
+  const g = (v) => Math.round(255 * Math.min(1, Math.max(0, v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055)));
+  return `rgb(${g(3.2404542 * X - 1.5371385 * Y - 0.4985314 * Z)},${g(-0.969266 * X + 1.8760108 * Y + 0.041556 * Z)},${g(0.0556434 * X - 0.2040259 * Y + 1.0572252 * Z)})`;
+}
+function ozPhCiz() {
+  const { ciftler, r } = r45();
+  if (!ciftler.length) { $('#ozPh').innerHTML = '<p class="not">Grafik için hem ΔE hem pH değeri gerekli (ph.csv yükleyin).</p>'; $('#ozPhL').innerHTML = ''; return; }
+  const gr = {}; ciftler.forEach((c) => (gr[c.g] ||= []).push([c.de, c.ph, `Deney ${c.d} ${c.g}, ${c.sa}. saat: ΔE ${f(c.de)}, pH ${f(c.ph)}`]));
+  const [, x1] = aralik(ciftler.map((c) => c.de)), [y0, y1] = aralik(ciftler.map((c) => c.ph));
+  $('#ozPh').innerHTML = grafik({ etiket: 'ΔE ve pH', x0: 0, x1, y0, y1, xFmt: (v) => 'ΔE ' + v.toFixed(1), yEtiket: 'pH', yOndalik: 2, h: 300, seri: Object.entries(gr).map(([g, pts]) => ({ pts, hex: GRUP_STIL[g].hex, sekil: GRUP_STIL[g].sekil, nokta: true, r: 5 })) });
+  $('#ozPhL').innerHTML = lejantHtml(Object.keys(gr).sort().map((g) => ({ ad: GRUP_STIL[g].ad, hex: GRUP_STIL[g].hex, sekil: GRUP_STIL[g].sekil }))) + `<span><b>Pearson r = ${r === null ? '- (en az 3 nokta gerekli)' : f(r, 3)}</b> · ${ciftler.length} nokta</span>`;
+}
+function ozABCiz() {
+  const seri = [], lj = [];
+  for (const g of ['A', 'B']) {
+    const k = {}; S.photos.forEach((p) => { if (p.tur === 'deney' && p.grup === g && p.no <= 3 && p.de != null) (k[Math.round(p.saat / 12) * 12] ||= []).push(p.de); });
+    const pts = Object.keys(k).map(Number).sort((a, b) => a - b).map((sa) => [sa, ort(k[sa]), `${g}, ${sa}. saat: ortalama ΔE ${f(ort(k[sa]))} (${k[sa].length} fotoğraf)`]);
+    if (!pts.length) continue;
+    const st = GRUP_STIL[g]; seri.push({ pts, hex: st.hex, dash: st.dash, cizgi: true, nokta: true, sekil: st.sekil, r: 5 }); lj.push({ ad: st.ad, hex: st.hex, dash: st.dash, cizgi: true, sekil: st.sekil });
+  }
+  if (!seri.length) { $('#ozAB').innerHTML = '<p class="not">Henüz veri yok.</p>'; $('#ozABL').innerHTML = ''; return; }
+  const tum = seri.flatMap((x) => x.pts);
+  $('#ozAB').innerHTML = grafik({ etiket: 'Soğuk ve oda ortalama ΔE', x0: 0, x1: Math.max(12, ...tum.map((p) => p[0])), y0: 0, y1: Math.max(...tum.map((p) => p[1])) * 1.1 + 0.1, xFmt: (v) => v.toFixed(0) + ' sa', yEtiket: 'ortalama ΔE', seri, h: 300 });
+  $('#ozABL').innerHTML = lejantHtml(lj);
+}
+let ikiUrl = [];
+function ikiliCiz() {
+  const kaplar = {}; S.photos.filter((p) => p.tur === 'deney' && p.de != null).forEach((p) => (kaplar[p.numune] ||= []).push(p));
+  const adlar = Object.keys(kaplar).filter((k) => kaplar[k].length > 1).sort(sirala), sec = $('#ikiKap'), onceki = sec.value;
+  sec.innerHTML = adlar.map((k) => `<option>${esc(k)}</option>`).join('');
+  sec.value = adlar.includes(onceki) ? onceki : (adlar.find((k) => k.startsWith('D1-B')) || adlar[0] || '');
+  sec.closest('.satir').hidden = !adlar.length;
+  ikiUrl.forEach((u) => URL.revokeObjectURL(u)); ikiUrl = [];
+  const l = kaplar[sec.value];
+  if (!adlar.length) { $('#ikili').innerHTML = '<p class="not">Aynı kabın en az 2 fotoğrafı gerekli.</p>'; return; }
+  $('#ikili').innerHTML = [['İlk', l[0]], ['Son', l[l.length - 1]]].map(([ad, p]) => { const u = URL.createObjectURL(p.file); ikiUrl.push(u); return `<figure><img src="${u}" alt="${esc(p.numune)} ${ad} fotoğraf"><figcaption>${ad} · ${f(p.saat, 0)}. saat · ΔE ${f(p.de, 1)}</figcaption></figure>`; }).join('');
+}
+function ozetCiz() {
+  ozPhCiz(); ozABCiz(); ikiliCiz();
+  const P = S.photos, dolu = P.filter((p) => p.de != null), T = S.temps;
+  document.body.classList.toggle('dolu', P.length > 0);
+  const enb = dolu.filter((p) => p.tur === 'deney').reduce((m, p) => (!m || p.de > m.de) ? p : m, null);
+  const son = (k) => { for (let i = T.length - 1; i >= 0; i--) if (T[i][k] != null) return T[i]; return null; };
+  const buz = son('buz'), oda = son('oda'), phN = phSon().size;
+  $('#ozet').innerHTML = [
+    ['Fotoğraf', P.length, `${dolu.length} tanesinde ΔE var`, 'var(--ana)'],
+    ['En yüksek ΔE', enb ? f(enb.de, 1) : '-', enb ? `${enb.numune} · ${f(enb.saat, 0)}. saat` : 'veri yok', '#B0457A'],
+    ['Buzdolabı', buz ? f(buz.buz, 1) + ' °C' : '-', buz ? 'son kayıt ' + zStr(buz.t) : 'veri yok', 'var(--a)'],
+    ['Oda', oda ? f(oda.oda, 1) + ' °C' : '-', oda ? 'son kayıt ' + zStr(oda.t) : 'veri yok', 'var(--b)'],
+    ['pH ölçümü', phN, 'girilen değer', '#3E8F7C'],
+  ].map(([a, b, c, r]) => `<div style="--renk:${r}"><span>${esc(a)}</span><b>${esc(b)}</b><small>${esc(c)}</small></div>`).join('');
+  const sec = $('#seritD'), onceki = sec.value, deneyler = [...new Set(dolu.map((p) => p.deney ?? '?'))].sort(sirala);
+  sec.innerHTML = deneyler.map((d) => `<option value="${esc(d)}">${d === 0 ? 'Deneme (0)' : d === 9 ? 'Sıvı testi (9)' : 'Deney ' + esc(d)}</option>`).join('');
+  sec.closest('.satir').hidden = !deneyler.length;
+  sec.value = deneyler.map(String).includes(onceki) ? onceki : String(deneyler.find((d) => d === 1 || d === 2) ?? deneyler[0] ?? '');
+  const kaplar = {}; dolu.filter((p) => String(p.deney ?? '?') === sec.value).forEach((p) => (kaplar[p.numune] ||= []).push(p));
+  $('#serit').innerHTML = Object.keys(kaplar).sort(sirala).map((k) => `<div class="serit"><b>${esc(k)}</b><div>${kaplar[k].map((p) => `<button class="renk" data-i="${P.indexOf(p)}" title="${esc(zStr(p.t))}"><i style="background:${lab2rgb(p.lab)}"></i>${f(p.de, 1)}</button>`).join('')}</div></div>`).join('') || '<p class="not">Henüz veri yok. Yukarıdan SD kartı ve sonuc.csv dosyasını yükleyin.</p>';
+  $('#serit').querySelectorAll('button.renk').forEach((b) => { b.onclick = () => detay(S.photos[+b.dataset.i]); });
+}
+document.querySelectorAll('button.sekme').forEach((b) => { b.onclick = () => {
+  document.querySelectorAll('button.sekme').forEach((x) => x.classList.toggle('acik', x === b));
+  document.querySelectorAll('.sayfa').forEach((x) => { x.hidden = b.dataset.s !== 'hepsi' && x.id !== 's-' + b.dataset.s; });
+  window.scrollTo(0, 0);
+}; });
+$('#seritD').onchange = ozetCiz;
+$('#ikiKap').onchange = ikiliCiz;
 
 /* ====================== Bölümler ====================== */
 function kartlariCiz() {
@@ -642,55 +686,12 @@ function fotoTablosu() {
   }).join('')}</tbody>`;
   $('#fotoTablo').querySelectorAll('img.kucuk').forEach((im) => im.addEventListener('click', () => detay(S.photos[+im.dataset.i])));
 }
-function roiCiz(x, bmp, olcek) {
-  for (const [roi, renk, ad] of [[S.roi.etiket, '#00C853', 'etiket'], [S.roi.kart, '#FF9100', 'kart']]) {
-    const r = roiPx(roi, bmp.width, bmp.height);
-    x.strokeStyle = renk; x.lineWidth = 3; x.strokeRect(r[0] * olcek, r[1] * olcek, r[2] * olcek, r[3] * olcek);
-    x.fillStyle = renk; x.font = 'bold 15px sans-serif'; x.fillText(ad, r[0] * olcek, Math.max(14, r[1] * olcek - 5));
-  }
-}
 async function detay(p) {
   $('#dlgBaslik').textContent = `${p.numune} · ${zStr(p.t, true)}`;
   const bmp = await createImageBitmap(p.file), c = $('#dlgCanvas'), olcek = Math.min(1, 880 / bmp.width);
-  c.width = bmp.width * olcek; c.height = bmp.height * olcek; const x = c.getContext('2d'); x.drawImage(bmp, 0, 0, c.width, c.height);
-  roiCiz(x, bmp, olcek);
-  const o = p.olcum || {};
-  $('#dlgBilgi').innerHTML = `Etiket RGB (ham): ${(o.rgbE || []).join(', ') || '-'} · Kart RGB: ${(o.rgbK || []).join(', ') || '-'} · Düzeltilmiş: ${(p.duz || []).map((v) => v.toFixed(1)).join(', ') || '-'} · Lab: ${(p.lab || []).map((v) => v.toFixed(2)).join(', ') || '-'}<br>ΔE: <b>${f(p.de)}</b> · Ortam: ${esc(SENSOR_AD[p.sensor])} ${f(p.ortam, 1)} °C (kayıt farkı ${f(p.tFarkDk, 1)} dk)`;
+  c.width = bmp.width * olcek; c.height = bmp.height * olcek; c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  $('#dlgBilgi').innerHTML = `Python sonucu · Lab: ${(p.lab || []).map((v) => v.toFixed(2)).join(', ') || '-'}<br>ΔE: <b>${f(p.de)}</b> · Ortam: ${esc(SENSOR_AD[p.sensor])} ${f(p.ortam, 1)} °C (kayıt farkı ${f(p.tFarkDk, 1)} dk)`;
   $('#dlg').showModal();
-}
-
-/* ====================== Kalibrasyon ====================== */
-function roiGirdiYaz() {
-  [['ex', 'etiket', 0], ['ey', 'etiket', 1], ['ew', 'etiket', 2], ['eh', 'etiket', 3], ['kx', 'kart', 0], ['ky', 'kart', 1], ['kw', 'kart', 2], ['kh', 'kart', 3]].forEach(([id, k, i]) => { $('#' + id).value = S.roi[k][i]; });
-  ['kr', 'kg', 'kb'].forEach((id, i) => { $('#' + id).value = S.roi.gercek[i]; });
-  $('#rw').value = S.roi.ref[0]; $('#rh').value = S.roi.ref[1];
-}
-function roiGirdiOku() {
-  const g = (id) => +$('#' + id).value;
-  S.roi = { etiket: [g('ex'), g('ey'), g('ew'), g('eh')], kart: [g('kx'), g('ky'), g('kw'), g('kh')], gercek: [g('kr'), g('kg'), g('kb')], ref: [Math.max(1, g('rw')), Math.max(1, g('rh'))] };
-  if (!S.demo) LS.yaz('freshtrack_roi', JSON.stringify(S.roi));
-}
-function kalibreListe() {
-
-
-  const sec = $('#kfoto'), onceki = sec.value;
-  sec.innerHTML = S.photos.map((p, i) => `<option value="${i}"${String(i) === onceki ? ' selected' : ''}>${esc(p.numune)} · ${zStr(p.t)}</option>`).join('') || '<option value="">(fotoğraf yok)</option>';
-  kalibreOnizle();
-}
-let kSayac = 0;
-async function kalibreOnizle() {
-  const idx = $('#kfoto').value, p = S.photos[+idx], c = $('#kCanvas'), my = ++kSayac;
-  if (!p) { c.width = 10; c.height = 10; $('#kOlcum').textContent = ''; return; }
-  roiGirdiOku();
-  const bmp = await createImageBitmap(p.file); if (my !== kSayac) return;
-  const olcek = Math.min(1, 900 / bmp.width); c.width = bmp.width * olcek; c.height = bmp.height * olcek;
-  const x = c.getContext('2d'); x.drawImage(bmp, 0, 0, c.width, c.height);
-  roiCiz(x, bmp, olcek);
-  const t = document.createElement('canvas'); t.width = bmp.width; t.height = bmp.height; const tx = t.getContext('2d', { willReadFrequently: true }); tx.drawImage(bmp, 0, 0);
-  try {
-    const e = medyanRoi(tx, S.roi.etiket, t.width, t.height, 'Etiket'), k = medyanRoi(tx, S.roi.kart, t.width, t.height, 'Referans kart'), d = duzelt(e, k);
-    $('#kOlcum').textContent = `Görüntü ${t.width}x${t.height} (referans ${S.roi.ref[0]}x${S.roi.ref[1]}) · etiket RGB ${e.join(', ')} · kart RGB ${k.join(', ')} · düzeltilmiş etiket ${d.map((v) => v.toFixed(1)).join(', ')} · Lab ${rgb2lab(...d).map((v) => v.toFixed(2)).join(', ')}`;
-  } catch (er) { $('#kOlcum').textContent = 'Ölçülemedi: ' + er.message; }
 }
 
 /* ====================== Dosya kaydetme (indirme yeteneği ya da kopyalama kutusu) ====================== */
@@ -727,7 +728,7 @@ function csvIndir(ay) {
 function rastgele(tohum) { let s = tohum >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 async function demoUret() {
   const rnd = rastgele(42), t0 = Date.parse('2026-12-09T09:00:00+03:00') / 1000, W = 400, H = 300;
-  S.roi = { etiket: [200, 110, 60, 60], kart: [90, 110, 60, 60], gercek: [180, 180, 180], ref: [W, H] }; roiGirdiYaz();
+  const KUTU = [200, 110, 60, 60], sonuc = [], ilk = {};
   const BAZ = [130, 100, 150], HIZ = { A: 0.8, B: 5, C: 0 };
   const dosyalar = [], cek = [];
   const yerel = (tt) => new Date((tt + 3 * 3600) * 1000).toISOString();
@@ -735,15 +736,15 @@ async function demoUret() {
     const grup = kap[0];
     const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
     const par = 0.97 + rnd() * 0.06, kay = kayD ?? HIZ[grup] * saat / 24, e = [BAZ[0] - 2 * kay, BAZ[1] + kay, BAZ[2] - kay].map((v) => v * par + (rnd() - 0.5) * 1.2);
-    const kart = 180 * par;
     x.fillStyle = 'rgb(30,30,30)'; x.fillRect(0, 0, W, H);
-    x.fillStyle = `rgb(${e.map((v) => Math.round(v)).join(',')})`; x.fillRect(...S.roi.etiket);
-    x.fillStyle = `rgb(${Math.round(kart)},${Math.round(kart)},${Math.round(kart)})`; x.fillRect(...S.roi.kart);
+    x.fillStyle = `rgb(${e.map((v) => Math.round(v)).join(',')})`; x.fillRect(...KUTU);
     const tt = t0 + saat * 3600 + Math.round(rnd() * 50), p = yerel(tt), gun = p.slice(0, 10), sa = p.slice(11, 19);
 
 
     const ad = `D${deney}_${kap}_${gun}_${sa.replace(/:/g, '')}.jpg`;
     cek.push(`${gun} ${sa},${deney},${kap},${ad}`);
+    const lab = rgb2lab(...e), b0 = (ilk[`${deney}-${kap}`] ||= lab);
+    sonuc.push([deney, kap, `${gun} ${sa}`, ad, ...lab.map((v) => v.toFixed(2)), deltaE(lab, b0).toFixed(2)].join(';'));
     c.toBlob((b) => res(new File([b], ad, { type: 'image/jpeg' })), 'image/jpeg', 0.92);
   });
   for (const d of [1, 2]) for (const [g, adet] of [['A', 3], ['B', 3], ['C', 6]]) for (let i = 1; i <= adet; i++) for (const sa of [0, 12, 24, 36, 48, 60, 72]) dosyalar.push(await foto(d, `${g}${i}`, sa));
@@ -760,17 +761,16 @@ async function demoUret() {
   }
   let ph = 'deney,grup,saat,ph\n';
   for (const d of [1, 2]) for (const [g, ps] of [['A', [6.2, 6.3, 6.4]], ['B', [6.5, 7.1, 7.9]]]) [24, 48, 72].forEach((sa, i) => { ph += `${d},${g},${sa},${(ps[i] + (rnd() - 0.5) * 0.15).toFixed(2)}\n`; });
+  dosyalar.push(new File(['deney;kap;zaman;dosya;L;a;b;deltaE\n' + sonuc.join('\n') + '\n'], 'sonuc.csv', { type: 'text/csv' }));
   dosyalar.push(new File([sic], 'sicaklik.csv', { type: 'text/csv' }), new File(['zaman,deney,kap,dosya\n' + cek.join('\n') + '\n'], 'cekimler.csv', { type: 'text/csv' }), new File([ph], 'ph.csv', { type: 'text/csv' }));
   return dosyalar;
 }
 function temizle() {
-  if (S.demo && S.roiOnceki) { S.roi = S.roiOnceki; S.roiOnceki = null; roiGirdiYaz(); }
   S.photos.forEach((p) => p.url && URL.revokeObjectURL(p.url));
-  S.photos = []; S.temps = []; S.ph = []; S.log = []; S.sicHam = []; S.zamansiz = []; S.sicSay = null; S.demo = false; $('#yukMesaj').textContent = ''; ciz();
+  S.photos = []; S.temps = []; S.ph = []; S.log = []; S.sicHam = []; S.zamansiz = []; S.sicSay = null; S.py = new Map(); S.demo = false; $('#yukMesaj').textContent = ''; ciz();
 }
 async function demoYukle() {
-  const eski = S.demo ? S.roiOnceki : JSON.parse(JSON.stringify(S.roi));
-  temizle(); S.roiOnceki = eski; S.demo = true; $('#yukMesaj').textContent = 'Örnek veri üretiliyor...'; $('#demoBant').hidden = false;
+  temizle(); S.demo = true; $('#yukMesaj').textContent = 'Örnek veri üretiliyor...'; $('#demoBant').hidden = false;
   await dosyalariYukle(await demoUret());
 }
 
@@ -786,10 +786,7 @@ const birak = $('#birak');
 ['dragleave', 'drop'].forEach((o) => birak.addEventListener(o, (e) => { e.preventDefault(); birak.classList.remove('uzerinde'); }));
 birak.addEventListener('drop', (e) => { if (e.dataTransfer.files.length) dosyalariYukle(e.dataTransfer.files); });
 $('#filtre').onchange = fotoTablosu;
-$('#kfoto').onchange = kalibreOnizle;
-['ex', 'ey', 'ew', 'eh', 'kx', 'ky', 'kw', 'kh', 'kr', 'kg', 'kb', 'rw', 'rh'].forEach((id) => $('#' + id).addEventListener('input', kalibreOnizle));
-$('#yenidenOlc').onclick = async () => { roiGirdiOku(); S.photos.forEach((p) => { p.olcum = null; }); await olcVeCiz(); };
-$('#phEkle').onclick = () => { const v = num($('#phV').value); if (v === null || v < 0 || v > 14) { $('#phV').focus(); return; } S.ph.push({ deney: +$('#phD').value, grup: $('#phG').value, saat: +$('#phS').value, ph: v }); $('#phV').value = ''; phCiz(); sonuclariCiz(); };
+$('#phEkle').onclick = () => { const v = num($('#phV').value); if (v === null || v < 0 || v > 14) { $('#phV').focus(); return; } S.ph.push({ deney: +$('#phD').value, grup: $('#phG').value, saat: +$('#phS').value, ph: v }); $('#phV').value = ''; phCiz(); sonuclariCiz(); ozetCiz(); };
 $('#phIndir').onclick = () => { dosyaVer('ph.csv', 'deney,grup,saat,ph\r\n' + S.ph.map((p) => `${p.deney},${p.grup},${p.saat},${p.ph}`).join('\r\n'), '#phMesaj'); };
 $('#csvVirgul').onclick = () => csvIndir(',');
 $('#csvNokta').onclick = () => csvIndir(';');
@@ -803,8 +800,136 @@ $('#kopyaDugme').onclick = async () => {
 window.addEventListener('error', (e) => { const b = $('#hataBant'); b.hidden = false; b.textContent = 'HATA: ' + e.message; });
 window.addEventListener('unhandledrejection', (e) => { const b = $('#hataBant'); b.hidden = false; b.textContent = 'HATA: ' + (e.reason?.message || e.reason); });
 
-roiGirdiYaz(); ciz();
+ciz();
 if (location.hash === '#demo') demoYukle();
+/* ====================== Dil: TR / EN ====================== */
+const EN = [
+[/(\d+)\. saat/,"hour $1"],[/10 °C üstü \(sa\)/,"Above 10 °C (h)"],["kap","container"],
+[/yardımcı kontrol: fotoğraf dosyası ile çekim kaydı eşleşiyor mu/,"helper check: do photo files match the capture log"],["Çift sayısı:","Number of pairs:"],
+["Eğitim prototipi: gıdanın tüketilebilirliğine karar vermez. Bu sayfa yalnızca ölçümleri gösterir.","Educational prototype: it does not decide whether food is safe to eat. This page only shows measurements."],
+["ÖRNEK VERİ: ekrandaki her şey üretilmiş sahte veridir, gerçek sonuç değildir.","SAMPLE DATA: everything on screen is generated fake data, not a real result."],
+["Akıllı gıda tazeliği takibi","Smart food freshness tracking"],
+["Renk ölçümü Python (analiz.py) ile yapılır; panel sonuçları","Colour is measured with Python (analiz.py); the panel reads results from"],
+["dosyasından okur.","."],
+["SD kartın tamamını (veya klasörlerini) seçin","Select the whole SD card (or its folders)"],
+["klasöründeki fotoğraflar,","folder photos,"],
+["çıktısı","output"],["ve varsa","and, if any,"],
+[". Dosyaları buraya sürükleyip de bırakabilirsiniz.",". You can also drag and drop the files here."],
+["Her nokta bir pH ölçüm saatidir (kapların ortalama ΔE'si).","Each point is one pH measurement time (average ΔE of the containers)."],
+["Grafik için hem ΔE hem pH değeri gerekli (ph.csv yükleyin).","The chart needs both ΔE and pH values (load ph.csv)."],
+[/Takip kaplarının \((.+?) ve (.+?)\) ortalama ΔE değeri; saat en yakın 12'ye yuvarlanır\./,"Average ΔE of the tracking containers ($1 and $2); time is rounded to the nearest 12 h."],
+["Her kutu bir fotoğraftır; renk, Python’un ölçtüğü Lab değeridir, altındaki sayı ΔE’dir. Kutuya tıklayınca fotoğraf açılır.","Each box is one photo; its colour is the Lab value measured by Python and the number below is ΔE. Click a box to open the photo."],
+["Henüz veri yok. Yukarıdan SD kartı ve sonuc.csv dosyasını yükleyin.","No data yet. Load the SD card and sonuc.csv above."],
+["Aynı zaman ekseninde sıcaklık ve ΔE. A düz, B kesikli, C noktalı çizgidir.","Temperature and ΔE on the same time axis. A is solid, B dashed, C dotted."],
+["Her nokta bir fotoğraftır. Yatay eksen, kabın o fotoğrafa kadar 10 °C üstünde geçirdiği süredir (ortam sensörü: A ve C1–C3 buzdolabı, diğerleri oda). Dikey eksen ΔE'dir.","Each point is one photo. The horizontal axis is the time the container spent above 10 °C up to that photo (sensor: fridge for A and C1–C3, room for the rest). The vertical axis is ΔE."],
+["Her fotoğraf, çekildiği andaki sıcaklıkla birlikte.","Each photo with the temperature at the time it was taken."],
+["Kalibre pH metre sonuçları.","Results from the calibrated pH meter."],
+["yüklenebilir veya elle girilebilir. Aynı deney, grup ve saat için yeni giriş düzeltme sayılır; en sonuncusu kullanılır, eski satır listede kalır.","can be loaded or entered by hand. A new entry for the same experiment, group and hour is a correction: the latest one is used, the old row stays listed."],
+["\"Veri eksik\" yeterli ölçüm olmadığı anlamına gelir; başarısızlık değildir.","\"Missing data\" means there are not enough measurements; it is not a failure."],
+["Veri kalitesi, dosya kuralları ve CSV çıktısı.","Data quality, file rules and CSV export."],
+["R1: tekrarlanabilirlik (aynı etiket, art arda 5 fotoğraf, tüm ikili ΔE < 2)","R1: repeatability (same label, 5 photos in a row, every pairwise ΔE < 2)"],
+["· aynı numuneden en az 5 fotoğraf gerekli (deneme için deney 0 yazın)","· at least 5 photos of one sample needed (use experiment 0 for test shots)"],
+["R2: 48. saatte B (oda) ortalama ΔE, A (soğuk) ortalamasından en az 5 fazla; B değerlerinin tümü A'dan büyük","R2: at hour 48 the mean ΔE of B (room) is at least 5 above A (cold); every B value is greater than A"],
+["R3: boş kontrol kaplarında (C) 72 saat boyunca ΔE < 5","R3: ΔE < 5 in the blank control containers (C) for 72 hours"],
+[/Kap sayısı: (\d+) \(deney başına 6 beklenir\) ·/,"Containers: $1 (6 per experiment expected) ·"],
+["R4 ve R5: ΔE–pH çiftleri (R4: en az 12 çift; R5: Pearson r ≥ 0,7)","R4 and R5: ΔE–pH pairs (R4: at least 12 pairs; R5: Pearson r ≥ 0.7)"],
+["Çift sayısı 12'den az: sonuç yalnızca ön bulgudur (RK7).","Fewer than 12 pairs: the result is preliminary only (RK7)."],
+["R6: 72 saatte sensör başına en az","R6: in 72 hours each sensor needs at least"],["geçerli kayıt","valid records"],
+["R8: fotoğrafların en az %95'inde çekim anına ≤ 5 dakika uzakta sıcaklık kaydı (D kapları)","R8: at least 95% of photos have a temperature record within 5 minutes (D containers)"],
+[/fotoğraf eşleşti \(gerekli en az (\d+)\)/,"photos matched (at least $1 needed)"],
+["R9: üç sıvı grubu (sirke, su, gazlı su) arasında ΔE ≥ 5","R9: ΔE ≥ 5 between the three liquid groups (vinegar, water, soda water)"],
+["· deney 9 fotoğrafı yok","· no experiment 9 photos"],["· kap sayıları:","· containers per group:"],
+["R10: çekim süresi ≤ 30 sn, 40 denemede en az 38 başarı","R10: capture time ≤ 30 s, at least 38 successes in 40 trials"],
+[/deneme 30 sn içinde \(gerekli en az (\d+)\)/,"trials within 30 s (at least $1 needed)"],
+["yalnız deney 0 satırları","experiment 0 rows only"],["40 deneme tamamlanmamış","40 trials not yet done"],
+["· cekimler.csv içinde","· cekimler.csv has no"],["sütunu yok: çekim süresi bu dosyadan ölçülemez.","column: capture time cannot be measured from this file."],
+["R12 yardımcı kontrol: fotoğraf dosyası ile çekim kaydı eşleşiyor mu","R12 helper check: do photo files match the capture log"],
+[/· cekimler\.csv'de (\d+) kayıt, kartta (\d+) fotoğraf/,"· $1 records in cekimler.csv, $2 photos on the card"],
+["Kaydı var, fotoğrafı yok","Logged but no photo"],["Fotoğrafı var, kaydı yok","Photo but not logged"],["cekimler.csv yüklenmedi.","cekimler.csv not loaded."],
+[/R11: 10 °C üstünde geçen toplam süre \(beklenen 3 sa 45 dk – 4 sa 15 dk\)/,"R11: total time above 10 °C (expected 3 h 45 min – 4 h 15 min)"],
+["Tarih aralığını (probun 4 saat oda sıcaklığında tutulduğu süre) seçip Hesapla'ya basın. Seçmezseniz tüm kayıt hesaba katılır.","Choose the period (the 4 hours the probe was kept at room temperature) and press Calculate. If left empty, all records are used."],
+["10 °C üstünde:","Above 10 °C:"],["dk veri boşluğu sayılmadı","min of data gap not counted"],[/beklenen 3 sa 45 dk – 4 sa 15 dk aralığı için/,"for the expected 3 h 45 min – 4 h 15 min range"],
+["ESP32-CAM'in SD karta yazdığı dosyalar:","Files the ESP32-CAM writes to the SD card:"],["(deney, kap, tarih, saat);","(experiment, container, date, time);"],
+["). pH sayfadan girilir ya da","). pH is typed on the page, or"],[") yüklenir. Zaman",") is loaded. Time is"],
+["yerel saattir (UTC+3). İnternetsiz çalışırken yazılan","local time (UTC+3). Records written offline as"],
+["kayıtlarının saati bilinmez; analize girmez, sayısı aşağıda gösterilir.","have no known time; they are left out of the analysis and counted below."],
+["Dosya adı ve kod kuralları","File name and code rules"],["Fotoğraf sayfasında yazdığınız","The"],["deney no","experiment no."],
+[", dosya adına ve",", typed on the camera page, go into the file name and"],["'ye aynen geçer. Panel şu kuralı uygular:","as written. The panel applies this rule:"],
+[": asıl deney. Kap A (soğuk), B (oda), C (boş kontrol).",": main experiment. Containers A (cold), B (room), C (blank control)."],
+[": deneme çekimi. Aynı kabı art arda 5 kez çekerseniz R1 (tekrarlanabilirlik) bununla hesaplanır, örneğin deney 0, kap A1.",": test shots. Photograph one container 5 times in a row to compute R1 (repeatability), e.g. experiment 0, container A1."],
+[": sıvı testi (R9). Kap A = sirke, B = su, C = gazlı su (her biri için 3 kap).",": liquid test (R9). Container A = vinegar, B = water, C = soda water (3 containers each)."],
+["Ortam sıcaklığı: A kapları ve C1–C3 buzdolabı sensöründen, diğerleri oda sensöründen okunur.","Ambient temperature: A containers and C1–C3 use the fridge sensor, the rest use the room sensor."],
+["Her fotoğraf bir satırdır. pH yalnızca 24/48/72. saat fotoğraflarında dolu olur. Kaydet'e basınca tarayıcı onay ister; kaydedilemezse metin kutusu açılır, oradan kopyalayabilirsiniz.","One row per photo. pH is filled only for hour 24/48/72 photos. The browser asks for confirmation when saving; if saving fails a text box opens so you can copy."],
+["CSV kaydet (noktalı virgül, Türkçe Excel)","Save CSV (semicolon, Turkish Excel)"],["CSV kaydet (virgül)","Save CSV (comma)"],["ph.csv kaydet","Save ph.csv"],
+[/Hazır: (\d+) \/ (\d+) fotoğrafın Python sonucu var\./,"Ready: $1 / $2 photos have a Python result."],
+["Fotoğraflar yüklendi. ΔE için sonuc.csv dosyasını da yükleyin (önce analiz.py çalıştırın).","Photos loaded. For ΔE also load sonuc.csv (run analiz.py first)."],
+[/(\d+) fotoğraf, (\d+) sıcaklık satırı, (\d+) çekim kaydı, (\d+) pH satırı okundu\./,"Read $1 photos, $2 temperature rows, $3 capture records, $4 pH rows."],
+[/(\d+) fotoğrafın saati bilinmiyor, analize alınmadı\./,"$1 photos have no known time and were left out."],["Tanınmayan dosyalar:","Unrecognised files:"],
+["Dosyalar okunuyor...","Reading files..."],["Örnek veri üretiliyor...","Generating sample data..."],
+["Sıcaklığı 5 dk dışında kalan foto","Photos with no temperature within 5 min"],["Saati bilinmeyen fotoğraflar (analize alınmadı)","Photos with unknown time (left out)"],
+["Saati bilinmeyen kayıt (sıcaklık + foto)","Records with unknown time (temp + photo)"],["sicaklik.csv durum özeti","sicaklik.csv status summary"],
+["Hatalı satırda ilgili sensörün değeri boştur ya da geçersizdir (85 veya -127 °C); grafiğe ve R6 sayımına girmez.","In a faulty row the sensor value is empty or invalid (85 or -127 °C); it is excluded from the chart and the R6 count."],
+["R6: toplam kesinti 3 saat 35 dakikayı aşmamalı.","R6: total interruption must not exceed 3 hours 35 minutes."],
+["Sıcaklık verisi boşlukları","Temperature data gaps"],["Sıcaklık verisi yüklenmedi.","Temperature data not loaded."],["ΔE hesaplanabilen fotoğraf yok.","No photo with ΔE."],
+["Dosya adı ile çekim kaydındaki numune farklı: kayıt kullanıldı","File name and capture log disagree: log used"],["Çekim zamanı okunamadı, dosya tarihi kullanıldı","Capture time unreadable, file date used"],["Numune kodu dosya adından okunamadı","Sample code not readable from file name"],
+["Kaydetme iptal edildi.","Save cancelled."],["Dosya kaydedilemedi, içerik metin kutusunda açıldı.","Could not save the file; content opened in a text box."],["Kopyalandı.","Copied."],["Otomatik kopyalanamadı: metin seçildi, Ctrl+C ile kopyalayın.","Automatic copy failed: text selected, press Ctrl+C."],
+["Aynı kabın en az 2 fotoğrafı gerekli.","At least 2 photos of the same container are needed."],["Henüz pH girilmedi.","No pH entered yet."],["Henüz veri yok.","No data yet."],
+["sonuc.csv içinde yok","not in sonuc.csv"],["72 saatlik pencere henüz dolmamış","72-hour window not complete yet"],
+["Sıcaklık kaydı 5 dk dışında","Temperature record more than 5 min away"],["Sıcaklık kaydı farkı (dk)","Temp. record gap (min)"],["Sıcaklık kaydı yok","No temperature record"],["kayıt farkı","record gap"],
+["sıcaklık verisi yok","no temperature data"],["Sıcaklık geçmişi","Temperature history"],["Sıcaklık ve renk farkı","Temperature and colour difference"],["Sıcaklık kaydı","Temperature records"],["Son sıcaklık verisi","Last temperature data"],
+["ΔE ve ortam sıcaklığında geçen süre","ΔE and time spent at ambient temperature"],["ΔE ve pH ilişkisi","ΔE and pH relationship"],["ΔE ve 10 °C üstü süre","ΔE and time above 10 °C"],["ΔE zaman içinde","ΔE over time"],["ΔE ve pH","ΔE and pH"],
+["Soğuk ve oda karşılaştırması","Cold vs room comparison"],["Soğuk ve oda ortalama ΔE","Cold and room average ΔE"],["ortalama ΔE","average ΔE"],["ΔE (grup ort.)","ΔE (group mean)"],
+["İlk ve son fotoğraf","First and last photo"],["Etiketin renk değişimi","Label colour change"],["Gereksinim sonuçları","Requirement results"],["Gereksinimler","Requirements"],
+["Veri ve dışa aktar","Data and export"],["Tümünü göster","Show all"],["Deney özeti","Experiment summary"],["Grafikler","Charts"],["Fotoğraflar","Photos"],["Özet","Summary"],
+["Örnek veriyi yükle","Load sample data"],["Klasör seç","Choose folder"],["Dosya seç","Choose files"],["Temizle","Clear"],["Dışa aktar (R12)","Export (R12)"],["Dosya biçimleri","File formats"],["Dosya içeriği","File content"],["Veri durumu","Data status"],["Analiz hatası","Analysis errors"],["Veri boşluğu (>15 dk)","Data gap (>15 min)"],["Sensör hatası olan satır","Rows with sensor error"],["SD yazma hatası","SD write errors"],
+["pH ölçümleri","pH measurements"],["pH ölçümü","pH measurements"],["girilen değer","values entered"],["En yüksek ΔE","Highest ΔE"],["En büyük ΔE","Largest ΔE"],["en büyük ikili ΔE:","largest pairwise ΔE:"],["karşılaştırma:","comparisons:"],
+[/(\d+) tanesinde ΔE var/,"$1 with ΔE"],["son kayıt","last record"],["veri yok","no data"],["Python sonucu","Python result"],
+["Veri eksik","Missing data"],["Sağlanmadı","Not met"],["Sağlandı","Met"],["Sonuç","Result"],["Genel:","Overall:"],["Evet","Yes"],["Hayır","No"],
+["A: soğuk","A: cold"],["B: oda","B: room"],["C: boş kontrol","C: blank control"],["Diğer (sıvı, deneme)","Other (liquid, test)"],["A kapları","A containers"],["B kapları","B containers"],["B tümü > A tümü","All B > all A"],["Kap sayısı","Containers"],
+["Buzdolabı","Fridge"],["buzdolabı","fridge"],["Oda °C","Room °C"],["Oda (DHT)","Room (DHT)"],["Oda","Room"],["oda","room"],["ortam","ambient"],["Ortam sensörü","Ambient sensor"],["Ortam °C","Ambient °C"],["Ortam","Ambient"],
+["Sıvı testi","Liquid test"],["Deneme","Test"],["deneme","trials"],["GAZLI","SODA"],["SIRKE","VINEGAR"],["SU","WATER"],
+["Çekim zamanı","Capture time"],["Fotoğraf","Photo"],["fotoğrafı","photo"],["fotoğraf","photos"],["Foto","Photo"],["Numune","Sample"],["Ölçüm","Measurements"],["Kap","Container"],["Deney","Experiment"],["deney","experiment"],["Grup","Group"],["grup","group"],["Gruplar","Groups"],["Saat","Hour"],["saat","h"],["Saati yok","No time"],["Toplam satır","Total rows"],["durum = ok","status = ok"],["DS18B20 hatası","DS18B20 errors"],["DHT hatası","DHT errors"],
+["Başlangıç","Start"],["Bitiş","End"],["Süre (dk)","Duration (min)"],["Sensör","Sensor"],["Hesapla","Calculate"],["Tümü","All"],["Ekle","Add"],["Kapat","Close"],["Kopyala","Copy"],["Not","Note"],
+["İlk","First"],["Son","Last"],["beklenen","expected"],["gerekli en az","at least"],["pencere","window"],["kayıt","records"],["nokta","points"],["sa","h"],["dk","min"],["sn","s"],["üstü","above"],["ve","and"],
+];
+const harf = 'A-Za-zÇĞİÖŞÜçğıöşü';
+const kurallar = EN.slice().sort((a, b) => String(b[0].source || b[0]).length - String(a[0].source || a[0]).length).map(([a, b]) => [
+  a instanceof RegExp ? new RegExp(a.source, 'g') : new RegExp((new RegExp(`^[${harf}]`).test(a) ? `(?<![${harf}_])` : '') + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (new RegExp(`[${harf}]$`).test(a) ? `(?![${harf}_])` : ''), 'g'), b]);
+function cevir(metin) {
+  // çevrilen parçalar yer tutucuya alınır, sonraki kurallar onları yeniden değiştirmez
+  const parca = []; let t = metin;
+  for (const [r, y] of kurallar) t = t.replace(r, (...m) => `\u0001${parca.push(y.replace(/\$(\d)/g, (_, i) => m[+i])) - 1}\u0001`);
+  const ac = (x) => x.replace(/\u0001(\d+)\u0001/g, (_, i) => ac(parca[+i]));
+  return ac(t);
+}
+let dil = LS.al('ft_dil') === 'en' ? 'en' : 'tr';
+const asil = new WeakMap();
+function uygula(n, anahtar, al, yaz) {
+  const kayit = asil.get(n) || {}; asil.set(n, kayit);
+  const simdi = al(), k = kayit[anahtar];
+  const tr = k && simdi === k.en ? k.tr : simdi;
+  const en = cevir(tr); kayit[anahtar] = { tr, en };
+  const hedef = dil === 'en' ? en : tr;
+  if (hedef !== simdi) yaz(hedef);
+}
+function dilUygula() {
+  izle.disconnect();
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) {
+    const el = n.parentElement;
+    if (!n.nodeValue.trim() || el.closest('script,style,code,textarea,#dilDugme')) continue;
+    if (el.tagName === 'OPTION' && !el.hasAttribute('value')) el.setAttribute('value', el.textContent);
+    const d = n; uygula(d, 'metin', () => d.nodeValue, (v) => { d.nodeValue = v; });
+  }
+  document.querySelectorAll('[aria-label],[title],[alt]').forEach((e) => { for (const a of ['aria-label', 'title', 'alt']) if (e.hasAttribute(a)) uygula(e, a, () => e.getAttribute(a), (v) => e.setAttribute(a, v)); });
+  document.documentElement.lang = dil;
+  document.querySelectorAll('#dilDugme span').forEach((x) => x.classList.toggle('secili', x.dataset.d === dil));
+  izle.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['aria-label', 'title', 'alt'] });
+}
+const izle = new MutationObserver(dilUygula);
+$('#dilDugme').onclick = (e) => { dil = e.target.dataset.d || (dil === 'en' ? 'tr' : 'en'); LS.yaz('ft_dil', dil); dilUygula(); };
+dilUygula();
+
 </script>
 </body>
 </html>

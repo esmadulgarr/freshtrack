@@ -131,7 +131,7 @@
 <div class="sayfa" id="s-foto">
 <h1>Fotoğraflar</h1><p class="not">Her fotoğraf, çekildiği andaki sıcaklıkla birlikte.</p>
 <section class="panel"><div class="satir"><div><label for="filtre">Numune</label><select id="filtre"></select></div></div>
-  <div class="kaydir"><table id="fotoTablo"></table></div></section>
+  <div class="kaydir"><table id="fotoTablo"><thead><tr><th>Foto</th></tr></thead></table></div></section>
 </div>
 <div class="sayfa" id="s-ph">
 <h1>pH ölçümleri</h1><p class="not">Kalibre pH metre sonuçları.</p>
@@ -185,13 +185,15 @@ const f = (v, n = 2) => (v === null || v === undefined || Number.isNaN(v)) ? '-'
 const TZ = 'Europe/Istanbul';
 const zStr = (e, sn = false) => e == null ? '-' : new Date(e * 1000).toLocaleString('tr-TR', { timeZone: TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', ...(sn ? { second: '2-digit' } : {}) });
 const zTam = (e) => { const p = new Date(e * 1000 + 3 * 3600e3).toISOString(); return p.slice(0, 19) + '+03:00'; };   // Türkiye saati: UTC+3, yaz saati yok
-const num = (v) => { if (v == null || String(v).trim() === '') return null; const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) ? n : null; };
+const num = (v) => { if (v == null || String(v).trim() === '') return null;
+  const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) ? n : null; };
 const sleep0 = () => new Promise((r) => setTimeout(r, 0));
 const LS = { al(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, yaz(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 const baz = (a) => String(a || '').split(/[\\/]/).pop().trim().toLowerCase();
 
 function zamanOku(s) {
-  if (!s) return null; s = String(s).trim();
+  if (!s) return null;
+  s = String(s).trim();
   const t = /([zZ]|[+-]\d\d:?\d\d)$/.test(s) ? Date.parse(s) : Date.parse(s.replace(' ', 'T') + '+03:00');
   return Number.isNaN(t) ? null : t / 1000;
 }
@@ -246,7 +248,8 @@ function numuneAyir(k) {
    m = DESEN_SIVI.exec(k); if (m) return { tur: 'sivi', deney: null, grup: m[1], no: +m[2] };
    return { tur: 'test', deney: null, grup: null, no: null };
 }
-const ortamSensor = (k) => { const a = numuneAyir(k); if (a.tur !== 'deney') return 'oda'; return (a.grup === 'A' || (a.grup === 'C' && a.no <= 3)) ? 'buz' : 'oda'; };
+const ortamSensor = (k) => { const a = numuneAyir(k); if (a.tur !== 'deney') return 'oda';
+  return (a.grup === 'A' || (a.grup === 'C' && a.no <= 3)) ? 'buz' : 'oda'; };
 const SENSOR_AD = { buz: 'Buzdolabı (DS18B20)', oda: 'Oda (DHT)' };
 const GRUP_STIL = {
    A: { renk: 'var(--a)', hex: '#0E5A6B', dash: '', sekil: 'c', ad: 'A: soğuk (≈4 °C)' },
@@ -259,9 +262,9 @@ const stilOf = (k) => { const a = numuneAyir(k); return GRUP_STIL[a.tur === 'den
 /* ====================== Dosya yükleme ====================== */
 // ESP32-CAM adı: D1_A2_2026-12-09_090012.jpg | internetsiz: D1_A2_saat_yok_5.jpg | eski panel adı: D1-A2_2026-12-09_09-00-12.jpg
 function adAyir(ad) {
-  let m = /^D(\d+)_([A-Za-z]\d+)_(\d{4}-\d{2}-\d{2})_(\d{2})(\d{2})(\d{2})\.jpe?g$/i.exec(ad);
+  let m = /^D(\d+)_([A-Z]\d+)_(\d{4}-\d{2}-\d{2})_(\d{2})(\d{2})(\d{2})\.jpe?g$/i.exec(ad);
   if (m) return { numune: `D${m[1]}-${m[2].toUpperCase()}`, t: zamanOku(`${m[3]}T${m[4]}:${m[5]}:${m[6]}`) };
-  m = /^D(\d+)_([A-Za-z]\d+)_(.+)\.jpe?g$/i.exec(ad);
+  m = /^D(\d+)_([A-Z]\d+)_(.+)\.jpe?g$/i.exec(ad);
   if (m) return { numune: `D${m[1]}-${m[2].toUpperCase()}`, t: null };
   m = /^(.+?)_(\d{4}-\d{2}-\d{2})_(\d{2})-(\d{2})-(\d{2})\.jpe?g$/i.exec(ad);
   if (m) return { numune: m[1].toUpperCase(), t: zamanOku(`${m[2]}T${m[3]}:${m[4]}:${m[5]}`) };
@@ -276,7 +279,11 @@ function sicaklikKur() {
   for (const s of S.sicHam) {
     const d = (s.durum || '').toLowerCase();
     if (d === 'ok') say.ok++;
-    else { if (d.includes('ds18b20')) say.ds++; if (d.includes('dht')) say.dht++; if (d.includes('sd_yazilamadi')) say.sd++; }
+    else {
+      if (d.includes('ds18b20')) say.ds++;
+      if (d.includes('dht')) say.dht++;
+      if (d.includes('sd_yazilamadi')) say.sd++;
+    }
     const t = zamanOku(s.zaman ?? s.olcum_zamani);
     if (t === null) { say.zamansiz++; continue; }
     m.set(t, { t, buz: dsGecerli(num(s.buzdolabi_c)), oda: dhtGecerli(num(s.oda_c)), nem: nemGecerli(num(s.nem_yuzde ?? s.oda_nem)), durum: d });
@@ -326,7 +333,8 @@ function fotoKaydi(file, logSatir) {
   const uyari = [];
   if (logSatir) {
     const kod = (logSatir.numune_kodu || '').toUpperCase();
-    if (kod) { if (a && a.numune !== kod) uyari.push('Dosya adı ile çekim kaydındaki numune farklı: kayıt kullanıldı'); numune = kod; }
+    if (kod) { if (a && a.numune !== kod) uyari.push('Dosya adı ile çekim kaydındaki numune farklı: kayıt kullanıldı');
+      numune = kod; }
     const lt = zamanOku(logSatir.cekim_zamani); if (lt !== null) t = lt;
   }
   if (t === null && file.lastModified / 1000 > 1577836800) { t = file.lastModified / 1000; uyari.push('Çekim zamanı okunamadı, dosya tarihi kullanıldı'); }
@@ -434,7 +442,10 @@ function r1(numune) {
 function r6() {
   const T = S.temps; if (!T.length) return { gecti: null };
   const bas = T[0].t, bit = bas + 72 * 3600, beklenen = 864, esik = Math.ceil(0.95 * beklenen);
-  const say = { buz: 0, oda: 0 }; T.forEach((r) => { if (r.t >= bas && r.t < bit) { if (r.buz != null) say.buz++; if (r.oda != null) say.oda++; } });
+  const say = { buz: 0, oda: 0 }; T.forEach((r) => { if (r.t >= bas && r.t < bit) {
+    if (r.buz != null) say.buz++;
+    if (r.oda != null) say.oda++;
+  } });
   const tam = T[T.length - 1].t >= bit - 300;
   return { bas, bit, beklenen, esik, say, tam, gecti: tam ? (say.buz >= esik && say.oda >= esik) : null };
 }
@@ -462,7 +473,9 @@ function bosluklar() {
 }
 
 /* ====================== Grafik ====================== */
-function ticks(a, b, n = 5) { const o = []; for (let i = 0; i <= n; i++) o.push(a + (b - a) * i / n); return o; }
+function ticks(a, b, n = 5) { const o = [];
+  for (let i = 0; i <= n; i++) o.push(a + (b - a) * i / n);
+  return o; }
 function sekilSvg(s, x, y, renk, r = 4.5) {
   x = +x; y = +y;
   if (s === 's') return `<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" fill="${renk}"`;
@@ -567,7 +580,10 @@ function ozetCiz() {
   const P = S.photos, dolu = P.filter((p) => p.de != null), T = S.temps;
   document.body.classList.toggle('dolu', P.length > 0);
   const enb = dolu.filter((p) => p.tur === 'deney').reduce((m, p) => (!m || p.de > m.de) ? p : m, null);
-  const son = (k) => { for (let i = T.length - 1; i >= 0; i--) if (T[i][k] != null) return T[i]; return null; };
+  const son = (k) => {
+    for (let i = T.length - 1; i >= 0; i--) if (T[i][k] != null) return T[i];
+    return null;
+  };
   const buz = son('buz'), oda = son('oda'), phN = phSon().size;
   $('#ozet').innerHTML = [
     ['Fotoğraf', P.length, `${dolu.length} tanesinde ΔE var`, 'var(--ana)'],
@@ -777,8 +793,10 @@ async function demoYukle() {
 /* ====================== Olaylar ====================== */
 $('#klasorSec').onclick = () => $('#klasorGirdi').click();
 $('#dosyaSec').onclick = () => $('#dosyaGirdi').click();
-$('#klasorGirdi').onchange = (e) => { if (e.target.files.length) dosyalariYukle(e.target.files); e.target.value = ''; };
-$('#dosyaGirdi').onchange = (e) => { if (e.target.files.length) dosyalariYukle(e.target.files); e.target.value = ''; };
+$('#klasorGirdi').onchange = (e) => { if (e.target.files.length) dosyalariYukle(e.target.files);
+  e.target.value = ''; };
+$('#dosyaGirdi').onchange = (e) => { if (e.target.files.length) dosyalariYukle(e.target.files);
+  e.target.value = ''; };
 $('#temizle').onclick = temizle;
 $('#demoYukle').onclick = demoYukle;
 const birak = $('#birak');
@@ -804,7 +822,7 @@ ciz();
 if (location.hash === '#demo') demoYukle();
 /* ====================== Dil: TR / EN ====================== */
 const EN = [
-[/(\d+)\. saat/,"hour $1"],[/10 °C üstü \(sa\)/,"Above 10 °C (h)"],["kap","container"],
+[/(\d{1,9})\. saat/,"hour $1"],[/10 °C üstü \(sa\)/,"Above 10 °C (h)"],["kap","container"],
 [/yardımcı kontrol: fotoğraf dosyası ile çekim kaydı eşleşiyor mu/,"helper check: do photo files match the capture log"],["Çift sayısı:","Number of pairs:"],
 ["Eğitim prototipi: gıdanın tüketilebilirliğine karar vermez. Bu sayfa yalnızca ölçümleri gösterir.","Educational prototype: it does not decide whether food is safe to eat. This page only shows measurements."],
 ["ÖRNEK VERİ: ekrandaki her şey üretilmiş sahte veridir, gerçek sonuç değildir.","SAMPLE DATA: everything on screen is generated fake data, not a real result."],
@@ -831,20 +849,20 @@ const EN = [
 ["· aynı numuneden en az 5 fotoğraf gerekli (deneme için deney 0 yazın)","· at least 5 photos of one sample needed (use experiment 0 for test shots)"],
 ["R2: 48. saatte B (oda) ortalama ΔE, A (soğuk) ortalamasından en az 5 fazla; B değerlerinin tümü A'dan büyük","R2: at hour 48 the mean ΔE of B (room) is at least 5 above A (cold); every B value is greater than A"],
 ["R3: boş kontrol kaplarında (C) 72 saat boyunca ΔE < 5","R3: ΔE < 5 in the blank control containers (C) for 72 hours"],
-[/Kap sayısı: (\d+) \(deney başına 6 beklenir\) ·/,"Containers: $1 (6 per experiment expected) ·"],
+[/Kap sayısı: (\d{1,9}) \(deney başına 6 beklenir\) ·/,"Containers: $1 (6 per experiment expected) ·"],
 ["R4 ve R5: ΔE–pH çiftleri (R4: en az 12 çift; R5: Pearson r ≥ 0,7)","R4 and R5: ΔE–pH pairs (R4: at least 12 pairs; R5: Pearson r ≥ 0.7)"],
 ["Çift sayısı 12'den az: sonuç yalnızca ön bulgudur (RK7).","Fewer than 12 pairs: the result is preliminary only (RK7)."],
 ["R6: 72 saatte sensör başına en az","R6: in 72 hours each sensor needs at least"],["geçerli kayıt","valid records"],
 ["R8: fotoğrafların en az %95'inde çekim anına ≤ 5 dakika uzakta sıcaklık kaydı (D kapları)","R8: at least 95% of photos have a temperature record within 5 minutes (D containers)"],
-[/fotoğraf eşleşti \(gerekli en az (\d+)\)/,"photos matched (at least $1 needed)"],
+[/fotoğraf eşleşti \(gerekli en az (\d{1,9})\)/,"photos matched (at least $1 needed)"],
 ["R9: üç sıvı grubu (sirke, su, gazlı su) arasında ΔE ≥ 5","R9: ΔE ≥ 5 between the three liquid groups (vinegar, water, soda water)"],
 ["· deney 9 fotoğrafı yok","· no experiment 9 photos"],["· kap sayıları:","· containers per group:"],
 ["R10: çekim süresi ≤ 30 sn, 40 denemede en az 38 başarı","R10: capture time ≤ 30 s, at least 38 successes in 40 trials"],
-[/deneme 30 sn içinde \(gerekli en az (\d+)\)/,"trials within 30 s (at least $1 needed)"],
+[/deneme 30 sn içinde \(gerekli en az (\d{1,9})\)/,"trials within 30 s (at least $1 needed)"],
 ["yalnız deney 0 satırları","experiment 0 rows only"],["40 deneme tamamlanmamış","40 trials not yet done"],
 ["· cekimler.csv içinde","· cekimler.csv has no"],["sütunu yok: çekim süresi bu dosyadan ölçülemez.","column: capture time cannot be measured from this file."],
 ["R12 yardımcı kontrol: fotoğraf dosyası ile çekim kaydı eşleşiyor mu","R12 helper check: do photo files match the capture log"],
-[/· cekimler\.csv'de (\d+) kayıt, kartta (\d+) fotoğraf/,"· $1 records in cekimler.csv, $2 photos on the card"],
+[/· cekimler\.csv'de (\d{1,9}) kayıt, kartta (\d{1,9}) fotoğraf/,"· $1 records in cekimler.csv, $2 photos on the card"],
 ["Kaydı var, fotoğrafı yok","Logged but no photo"],["Fotoğrafı var, kaydı yok","Photo but not logged"],["cekimler.csv yüklenmedi.","cekimler.csv not loaded."],
 [/R11: 10 °C üstünde geçen toplam süre \(beklenen 3 sa 45 dk – 4 sa 15 dk\)/,"R11: total time above 10 °C (expected 3 h 45 min – 4 h 15 min)"],
 ["Tarih aralığını (probun 4 saat oda sıcaklığında tutulduğu süre) seçip Hesapla'ya basın. Seçmezseniz tüm kayıt hesaba katılır.","Choose the period (the 4 hours the probe was kept at room temperature) and press Calculate. If left empty, all records are used."],
@@ -861,10 +879,10 @@ const EN = [
 ["Ortam sıcaklığı: A kapları ve C1–C3 buzdolabı sensöründen, diğerleri oda sensöründen okunur.","Ambient temperature: A containers and C1–C3 use the fridge sensor, the rest use the room sensor."],
 ["Her fotoğraf bir satırdır. pH yalnızca 24/48/72. saat fotoğraflarında dolu olur. Kaydet'e basınca tarayıcı onay ister; kaydedilemezse metin kutusu açılır, oradan kopyalayabilirsiniz.","One row per photo. pH is filled only for hour 24/48/72 photos. The browser asks for confirmation when saving; if saving fails a text box opens so you can copy."],
 ["CSV kaydet (noktalı virgül, Türkçe Excel)","Save CSV (semicolon, Turkish Excel)"],["CSV kaydet (virgül)","Save CSV (comma)"],["ph.csv kaydet","Save ph.csv"],
-[/Hazır: (\d+) \/ (\d+) fotoğrafın Python sonucu var\./,"Ready: $1 / $2 photos have a Python result."],
+[/Hazır: (\d{1,9}) \/ (\d{1,9}) fotoğrafın Python sonucu var\./,"Ready: $1 / $2 photos have a Python result."],
 ["Fotoğraflar yüklendi. ΔE için sonuc.csv dosyasını da yükleyin (önce analiz.py çalıştırın).","Photos loaded. For ΔE also load sonuc.csv (run analiz.py first)."],
-[/(\d+) fotoğraf, (\d+) sıcaklık satırı, (\d+) çekim kaydı, (\d+) pH satırı okundu\./,"Read $1 photos, $2 temperature rows, $3 capture records, $4 pH rows."],
-[/(\d+) fotoğrafın saati bilinmiyor, analize alınmadı\./,"$1 photos have no known time and were left out."],["Tanınmayan dosyalar:","Unrecognised files:"],
+[/(\d{1,9}) fotoğraf, (\d{1,9}) sıcaklık satırı, (\d{1,9}) çekim kaydı, (\d{1,9}) pH satırı okundu\./,"Read $1 photos, $2 temperature rows, $3 capture records, $4 pH rows."],
+[/(\d{1,9}) fotoğrafın saati bilinmiyor, analize alınmadı\./,"$1 photos have no known time and were left out."],["Tanınmayan dosyalar:","Unrecognised files:"],
 ["Dosyalar okunuyor...","Reading files..."],["Örnek veri üretiliyor...","Generating sample data..."],
 ["Sıcaklığı 5 dk dışında kalan foto","Photos with no temperature within 5 min"],["Saati bilinmeyen fotoğraflar (analize alınmadı)","Photos with unknown time (left out)"],
 ["Saati bilinmeyen kayıt (sıcaklık + foto)","Records with unknown time (temp + photo)"],["sicaklik.csv durum özeti","sicaklik.csv status summary"],
@@ -883,7 +901,7 @@ const EN = [
 ["Veri ve dışa aktar","Data and export"],["Tümünü göster","Show all"],["Deney özeti","Experiment summary"],["Grafikler","Charts"],["Fotoğraflar","Photos"],["Özet","Summary"],
 ["Örnek veriyi yükle","Load sample data"],["Klasör seç","Choose folder"],["Dosya seç","Choose files"],["Temizle","Clear"],["Dışa aktar (R12)","Export (R12)"],["Dosya biçimleri","File formats"],["Dosya içeriği","File content"],["Veri durumu","Data status"],["Analiz hatası","Analysis errors"],["Veri boşluğu (>15 dk)","Data gap (>15 min)"],["Sensör hatası olan satır","Rows with sensor error"],["SD yazma hatası","SD write errors"],
 ["pH ölçümleri","pH measurements"],["pH ölçümü","pH measurements"],["girilen değer","values entered"],["En yüksek ΔE","Highest ΔE"],["En büyük ΔE","Largest ΔE"],["en büyük ikili ΔE:","largest pairwise ΔE:"],["karşılaştırma:","comparisons:"],
-[/(\d+) tanesinde ΔE var/,"$1 with ΔE"],["son kayıt","last record"],["veri yok","no data"],["Python sonucu","Python result"],
+[/(\d{1,9}) tanesinde ΔE var/,"$1 with ΔE"],["son kayıt","last record"],["veri yok","no data"],["Python sonucu","Python result"],
 ["Veri eksik","Missing data"],["Sağlanmadı","Not met"],["Sağlandı","Met"],["Sonuç","Result"],["Genel:","Overall:"],["Evet","Yes"],["Hayır","No"],
 ["A: soğuk","A: cold"],["B: oda","B: room"],["C: boş kontrol","C: blank control"],["Diğer (sıvı, deneme)","Other (liquid, test)"],["A kapları","A containers"],["B kapları","B containers"],["B tümü > A tümü","All B > all A"],["Kap sayısı","Containers"],
 ["Buzdolabı","Fridge"],["buzdolabı","fridge"],["Oda °C","Room °C"],["Oda (DHT)","Room (DHT)"],["Oda","Room"],["oda","room"],["ortam","ambient"],["Ortam sensörü","Ambient sensor"],["Ortam °C","Ambient °C"],["Ortam","Ambient"],
@@ -898,8 +916,8 @@ const kurallar = EN.slice().sort((a, b) => String(b[0].source || b[0]).length - 
 function cevir(metin) {
   // çevrilen parçalar yer tutucuya alınır, sonraki kurallar onları yeniden değiştirmez
   const parca = []; let t = metin;
-  for (const [r, y] of kurallar) t = t.replace(r, (...m) => `\u0001${parca.push(y.replace(/\$(\d)/g, (_, i) => m[+i])) - 1}\u0001`);
-  const ac = (x) => x.replace(/\u0001(\d+)\u0001/g, (_, i) => ac(parca[+i]));
+  for (const [r, y] of kurallar) t = t.replace(r, (...m) => `\uE000${parca.push(y.replace(/\$(\d)/g, (_, i) => m[+i])) - 1}\uE000`);
+  const ac = (x) => x.replace(/\uE000(\d+)\uE000/g, (_, i) => ac(parca[+i]));
   return ac(t);
 }
 let dil = LS.al('ft_dil') === 'en' ? 'en' : 'tr';

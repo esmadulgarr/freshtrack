@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FreshTrack analiz paneli</title>
+<meta name="claude:search" content="Gıda tazeliği deneyi için analiz paneli. SD karttaki fotoğrafları, sıcaklık kayıtlarını ve çekim listesini tarayıcıda yükleyip renk farkını (ΔE), sıcaklık grafiklerini ve gereksinim sonuçlarını gösterir. Açık renkli, tablolu ve grafikli bir rapor sayfasıdır; veri dışarı gönderilmez.">
+<style>
+  :root { --ink:#12202B; --muted:#3F4C57; --rule:#C9D3DA; --paper:#FFFFFF; --wash:#F2F5F7;
+          --a:#0E5A6B; --b:#A84A08; --c:#55626B; --x:#6B3FA0; --bad:#8B1A1A; --ok:#14532D; --warn:#FFE9A8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.5 "Segoe UI","Helvetica Neue",Arial,sans-serif; color:var(--ink); background:var(--paper); }
+  .uyari { background:var(--ink); color:#fff; padding:10px 16px; font-weight:600; }
+  .demo { background:var(--warn); color:var(--ink); padding:8px 16px; font-weight:700; border-bottom:3px solid var(--bad); }
+  .hata { background:var(--bad); color:#fff; padding:8px 16px; font-weight:600; }
+  main { max-width:1120px; margin:0 auto; padding:8px 16px 72px; }
+  h1 { font-size:1.6rem; margin:20px 0 4px; }
+  h2 { font-size:1.15rem; margin:38px 0 10px; padding-top:14px; border-top:2px solid var(--ink); }
+  h3 { font-size:1rem; margin:22px 0 6px; }
+  p.not { color:var(--muted); margin:4px 0 10px; max-width:75ch; }
+  .satir { display:flex; flex-wrap:wrap; gap:12px; align-items:end; }
+  label { display:block; font-weight:600; margin-bottom:4px; }
+  select,input,button,textarea { font:inherit; padding:8px 10px; border:2px solid var(--ink); border-radius:4px; background:#fff; color:var(--ink); min-height:42px; }
+  input[type=number] { width:96px; }
+  button,.dugme { background:var(--a); color:#fff; border-color:var(--a); font-weight:700; cursor:pointer; }
+  button.ikincil { background:#fff; color:var(--a); }
+  button:disabled { opacity:.55; cursor:not-allowed; }
+  :focus-visible { outline:3px solid #1D6FEB; outline-offset:2px; }
+  .birak { border:3px dashed var(--muted); padding:18px; background:var(--wash); }
+  .birak.uzerinde { border-color:var(--a); background:#E3F0F3; }
+  .kartlar { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+  .kutu { background:var(--wash); border-left:6px solid var(--a); padding:10px 14px; }
+  .kutu.kotu { background:var(--warn); border-left-color:var(--bad); }
+  .kutu b { display:block; font-size:1.25rem; font-variant-numeric:tabular-nums; }
+  .grafik { width:100%; height:auto; background:#fff; border:1px solid var(--rule); display:block; }
+  .grafik text { font:13px "Segoe UI",Arial,sans-serif; fill:#3F4C57; }
+  .lejant { display:flex; flex-wrap:wrap; gap:6px 18px; margin:6px 0 4px; font-size:.92rem; }
+  .lejant span { display:inline-flex; align-items:center; gap:6px; }
+  table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; margin:6px 0 14px; }
+  th,td { border:1px solid var(--rule); padding:5px 8px; text-align:left; vertical-align:middle; }
+  th { background:var(--wash); position:sticky; top:0; }
+  .kaydir { overflow-x:auto; max-height:560px; overflow-y:auto; }
+  .kaydir.kisa { max-height:none; }
+  .rozet { font-weight:800; } .rozet.evet { color:var(--ok); } .rozet.hayir { color:var(--bad); } .rozet.bos { color:var(--muted); }
+  img.kucuk { width:56px; height:42px; object-fit:cover; border:1px solid var(--ink); cursor:pointer; display:block; }
+  tr.kotu td { background:#FFF3CF; }
+  canvas.onizleme { max-width:100%; border:2px solid var(--ink); display:block; }
+  dialog { max-width:96vw; border:3px solid var(--ink); padding:14px; }
+  dialog::backdrop { background:rgba(18,32,43,.6); }
+  details { border:1px solid var(--rule); padding:10px 14px; margin-top:12px; background:#fff; }
+  summary { font-weight:700; cursor:pointer; }
+  .mesaj { font-weight:600; min-height:1.4em; margin-top:8px; }
+  .mesaj.hata { background:none; color:var(--bad); padding:0; }
+  code { background:var(--wash); padding:1px 5px; }
+  textarea.kopya { width:min(860px,88vw); height:320px; font:13px/1.4 Consolas,monospace; }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="uyari" role="note">Eğitim prototipi: gıdanın tüketilebilirliğine karar vermez. Bu sayfa yalnızca ölçümleri gösterir.</div>
+<div class="demo" id="demoBant" hidden>ÖRNEK VERİ: ekrandaki her şey üretilmiş sahte veridir, gerçek sonuç değildir.</div>
+<div class="hata" id="hataBant" hidden></div>
+<main>
+  <h1>FreshTrack analiz paneli</h1>
+  <p class="not">Deney bittikten sonra SD karttaki dosyalar bu sayfaya yüklenir. Sayfa tarayıcıda çalışır; sunucu, internet ve kurulum gerekmez. Dosyalar bilgisayardan dışarı gönderilmez.</p>
+
+  <h2>1. Veriyi yükle</h2>
+  <div class="birak" id="birak">
+
+
+    <p style="margin-top:0"><b>SD kartın tamamını (veya klasörlerini) seçin</b>: <code>foto</code> klasöründeki fotoğraflar, <code>sicaklik.csv</code>, <code>cekimler.csv</code> ve varsa <code>ph.csv</code>. Dosyaları buraya sürükleyip de bırakabilirsiniz.</p>
+    <div class="satir">
+      <button id="klasorSec">Klasör seç</button>
+      <button class="ikincil" id="dosyaSec">Dosya seç</button>
+      <button class="ikincil" id="demoYukle">Örnek veriyi yükle</button>
+      <button class="ikincil" id="temizle">Temizle</button>
+    </div>
+    <input type="file" id="klasorGirdi" webkitdirectory multiple hidden>
+    <input type="file" id="dosyaGirdi" multiple accept=".jpg,.jpeg,.csv,.txt" hidden>
+    <div class="mesaj" id="yukMesaj" role="status"></div>
+  </div>
+  <p class="not">ESP32-CAM'in SD karta yazdığı dosyalar: <code>/foto/D1_A2_2026-12-09_090012.jpg</code> (deney, kap, tarih, saat); <code>sicaklik.csv</code> (<code>zaman,buzdolabi_C,oda_C,nem_yuzde,durum</code>); <code>cekimler.csv</code> (<code>zaman,deney,kap,dosya</code>). pH sayfadan girilir ya da <code>ph.csv</code> (<code>deney,grup,saat,ph</code>) yüklenir. Zaman <code>YYYY-MM-DD HH:MM:SS</code> yerel saattir (UTC+3). İnternetsiz çalışırken yazılan <code>saat_yok_...</code> kayıtlarının saati bilinmez; analize girmez, sayısı aşağıda gösterilir.</p>
+
+  <details>
+    <summary>Dosya adı ve kod kuralları</summary>
+    <p class="not">Fotoğraf sayfasında yazdığınız <b>deney no</b> ve <b>kap</b>, dosya adına ve <code>cekimler.csv</code>'ye aynen geçer. Panel şu kuralı uygular:</p>
+    <ul class="not">
+      <li>Deney <b>1</b> ve <b>2</b>: asıl deney. Kap A (soğuk), B (oda), C (boş kontrol).</li>
+      <li>Deney <b>0</b>: deneme çekimi. Aynı kabı art arda 5 kez çekerseniz R1 (tekrarlanabilirlik) bununla hesaplanır, örneğin deney 0, kap A1.</li>
+      <li>Deney <b>9</b>: sıvı testi (R9). Kap A = sirke, B = su, C = gazlı su (her biri için 3 kap).</li>
+      <li>Ortam sıcaklığı: A kapları ve C1–C3 buzdolabı sensöründen, diğerleri oda sensöründen okunur.</li>
+    </ul>
+  </details>
+
+  <details id="kalibreDetay">
+    <summary>Kalibrasyon: etiket ve referans kartı bölgeleri</summary>
+    <p class="not">Bölgeler piksel cinsinden (x, y, genişlik, yükseklik) ve aşağıdaki <b>referans çözünürlüğe</b> göre yazılır. Fotoğraf başka boyutta ise bölgeler otomatik ölçeklenir. Kutu ve kamera sabit olduğu için bölgeler her fotoğrafta aynıdır. Dikdörtgenler etiketi ve kartı tam kaplayana kadar değiştirin, sonra "Yeniden ölç"e basın. Referans kartın gerçek RGB değeri PDF'te varsayım olarak 180'dir; gerçek kartı ölçüp güncelleyin.</p>
+    <div class="satir">
+      <div><label for="kfoto">Önizleme fotoğrafı</label><select id="kfoto"></select></div>
+      <div><label>Referans çözünürlük (g × y)</label>
+        <input type="number" id="rw" min="1" aria-label="Referans genişlik"> <input type="number" id="rh" min="1" aria-label="Referans yükseklik"></div>
+    </div>
+    <div class="satir" style="margin-top:10px">
+      <div><label>Etiket (x, y, g, y)</label>
+        <input type="number" id="ex" aria-label="Etiket x"> <input type="number" id="ey" aria-label="Etiket y"> <input type="number" id="ew" aria-label="Etiket genişlik"> <input type="number" id="eh" aria-label="Etiket yükseklik"></div>
+      <div><label>Kart (x, y, g, y)</label>
+        <input type="number" id="kx" aria-label="Kart x"> <input type="number" id="ky" aria-label="Kart y"> <input type="number" id="kw" aria-label="Kart genişlik"> <input type="number" id="kh" aria-label="Kart yükseklik"></div>
+      <div><label>Kartın gerçek RGB'si</label>
+        <input type="number" id="kr" min="1" max="255" aria-label="Kart R"> <input type="number" id="kg" min="1" max="255" aria-label="Kart G"> <input type="number" id="kb" min="1" max="255" aria-label="Kart B"></div>
+      <button id="yenidenOlc">Yeniden ölç</button>
+    </div>
+    <div class="mesaj" id="kOlcum"></div>
+    <canvas class="onizleme" id="kCanvas" width="10" height="10" aria-label="Kalibrasyon önizlemesi"></canvas>
+  </details>
+
+  <h2>2. Veri durumu</h2>
+  <div class="kartlar" id="kartlar"></div>
+  <div id="kaliteDetay"></div>
+
+  <h2>3. Sıcaklık ve renk farkı (ΔE)</h2>
+  <p class="not">Üstte sıcaklık, altta aynı zaman ekseninde ΔE. Üstteki dikey gri çizgiler fotoğrafların çekildiği anlardır. ΔE her kabın ilk (0. saat) fotoğrafına göre hesaplanır. Gruplar renge ek olarak çizgi tipiyle ayrılır: A düz, B kesikli, C noktalı.</p>
+  <div id="gSic"></div><div class="lejant" id="lSic"></div>
+  <div id="gDe"></div><div class="lejant" id="lDe"></div>
+
+  <h3>ΔE ve ortam sıcaklığında geçen süre</h3>
+  <p class="not">Her nokta bir fotoğraftır. Yatay eksen, kabın o fotoğrafa kadar 10 °C üstünde geçirdiği süredir (ortam sensörü: A ve C1–C3 buzdolabı, diğerleri oda). Dikey eksen ΔE'dir.</p>
+  <div id="gSure"></div><div class="lejant" id="lSure"></div>
+
+  <h2>4. Gereksinim sonuçları</h2>
+  <p class="not">PDF'teki doğrulama yöntemlerinin hesapları. "Veri eksik" yeterli ölçüm olmadığı anlamına gelir; başarısızlık değildir.</p>
+  <div id="sonuclar"></div>
+
+
+  <h2>5. pH ölçümleri</h2>
+  <p class="not">Kalibre pH metre sonuçları. <code>ph.csv</code> yüklenebilir veya elle girilebilir. Aynı deney, grup ve saat için yeni giriş düzeltme sayılır; en sonuncusu kullanılır, eski satır listede kalır.</p>
+  <div class="satir">
+    <div><label for="phD">Deney</label><select id="phD"><option>1</option><option>2</option></select></div>
+    <div><label for="phG">Grup</label><select id="phG"><option>A</option><option>B</option></select></div>
+    <div><label for="phS">Saat</label><select id="phS"><option>24</option><option>48</option><option>72</option></select></div>
+    <div><label for="phV">pH</label><input type="number" id="phV" step="0.01" min="0" max="14"></div>
+    <button id="phEkle">Ekle</button>
+    <button class="ikincil" id="phIndir">ph.csv kaydet</button>
+  </div>
+  <div class="mesaj" id="phMesaj" role="status"></div>
+  <div id="phTablo"></div>
+
+  <h2>6. Fotoğraf ve çekildiği sıcaklık</h2>
+  <div class="satir"><div><label for="filtre">Numune</label><select id="filtre"></select></div></div>
+  <div class="kaydir"><table id="fotoTablo"></table></div>
+
+  <h2>7. Dışa aktar (R12)</h2>
+  <p class="not">Her fotoğraf bir satırdır. pH yalnızca 24/48/72. saat fotoğraflarında dolu olur. Kaydet'e basınca tarayıcı onay ister; kaydedilemezse metin kutusu açılır, oradan kopyalayabilirsiniz.</p>
+  <div class="satir"><button id="csvVirgul">CSV kaydet (virgül)</button><button class="ikincil" id="csvNokta">CSV kaydet (noktalı virgül, Türkçe Excel)</button></div>
+  <div class="mesaj" id="disMesaj" role="status"></div>
+</main>
+
+<dialog id="dlg"><div class="satir" style="justify-content:space-between"><b id="dlgBaslik"></b><button id="dlgKapat" class="ikincil">Kapat</button></div><canvas id="dlgCanvas" class="onizleme" width="10" height="10"></canvas><div id="dlgBilgi" class="not"></div></dialog>
+<dialog id="dlgKopya"><div class="satir" style="justify-content:space-between"><b id="kopyaBaslik"></b><span><button id="kopyaDugme">Kopyala</button> <button id="kopyaKapat" class="ikincil">Kapat</button></span></div><textarea class="kopya" id="kopyaMetin" readonly aria-label="Dosya içeriği"></textarea><div class="mesaj" id="kopyaMesaj" role="status"></div></dialog>
+
+<script>
+'use strict';
+/* ====================== Yardımcılar ====================== */
+const $ = (s) => document.querySelector(s);
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f = (v, n = 2) => (v === null || v === undefined || Number.isNaN(v)) ? '-' : Number(v).toFixed(n);
+const TZ = 'Europe/Istanbul';
+const zStr = (e, sn = false) => e == null ? '-' : new Date(e * 1000).toLocaleString('tr-TR', { timeZone: TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', ...(sn ? { second: '2-digit' } : {}) });
+const zTam = (e) => { const p = new Date(e * 1000 + 3 * 3600e3).toISOString(); return p.slice(0, 19) + '+03:00'; };   // Türkiye saati: UTC+3, yaz saati yok
+const num = (v) => { if (v == null || String(v).trim() === '') return null; const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) ? n : null; };
+const sleep0 = () => new Promise((r) => setTimeout(r, 0));
+const LS = { al(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, yaz(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const baz = (a) => String(a || '').split(/[\\/]/).pop().trim().toLowerCase();
+
+function zamanOku(s) {
+  if (!s) return null; s = String(s).trim();
+  const t = /([zZ]|[+-]\d\d:?\d\d)$/.test(s) ? Date.parse(s) : Date.parse(s.replace(' ', 'T') + '+03:00');
+  return Number.isNaN(t) ? null : t / 1000;
+}
+function csvOku(metin) {
+  metin = metin.replace(/^﻿/, '');
+  const satirlar = metin.split(/\r?\n/).filter((l) => l.trim());
+  if (!satirlar.length) return [];
+  const ay = satirlar[0].split(';').length > satirlar[0].split(',').length ? ';' : ',';
+  const bas = satirlar[0].split(ay).map((s) => s.trim().toLowerCase());
+  return satirlar.slice(1).map((l) => { const c = l.split(ay), o = {}; bas.forEach((h, i) => { o[h] = (c[i] ?? '').trim(); }); return o; });
+}
+function sirala(a, b) { return String(a).localeCompare(String(b), 'tr', { numeric: true }); }
+function pearson(x, y) {
+  const n = x.length; if (n < 3) return null;
+  const mx = x.reduce((a, b) => a + b, 0) / n, my = y.reduce((a, b) => a + b, 0) / n;
+  let sxy = 0, sxx = 0, syy = 0;
+  for (let i = 0; i < n; i++) { sxy += (x[i] - mx) * (y[i] - my); sxx += (x[i] - mx) ** 2; syy += (y[i] - my) ** 2; }
+  return (sxx > 0 && syy > 0) ? sxy / Math.sqrt(sxx * syy) : null;
+}
+const ort = (d) => d.reduce((a, b) => a + b, 0) / d.length;
+
+/* ====================== Renk: Lab, ΔE (PDF 6.1) ====================== */
+function rgb2lab(r, g, b) {
+  const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  const R = lin(r), G = lin(g), B = lin(b);
+  const X = (R * 0.4124564 + G * 0.3575761 + B * 0.1804375) / 0.95047;
+  const Y = R * 0.2126729 + G * 0.7151522 + B * 0.0721750;
+
+
+  const Z = (R * 0.0193339 + G * 0.1191920 + B * 0.9503041) / 1.08883;
+  const h = (t) => t > 216 / 24389 ? Math.cbrt(t) : (24389 / 27 * t + 16) / 116;
+  const fx = h(X), fy = h(Y), fz = h(Z);
+  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+}
+const deltaE = (p, q) => Math.sqrt((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2);      // CIE76: PDF formülü
+
+/* ====================== Durum ====================== */
+const REF_VARSAYILAN = [1600, 1200];    // OV2640 UXGA
+const S = {
+   photos: [], temps: [], ph: [], log: [], sicHam: [], zamansiz: [], sicSay: null, demo: false, roiOnceki: null,
+   roi: { etiket: [1000, 450, 200, 200], kart: [400, 450, 200, 200], gercek: [180, 180, 180], ref: REF_VARSAYILAN.slice() },
+   maxBosluk: 900, esik: 10,
+};
+const kayitliRoi = LS.al('freshtrack_roi');
+if (kayitliRoi) {
+   try {
+     const r = JSON.parse(kayitliRoi);
+     if (r.etiket && r.kart && r.gercek) S.roi = { etiket: r.etiket, kart: r.kart, gercek: r.gercek, ref: (Array.isArray(r.ref) && r.ref[0] > 0 && r.ref[1] > 0) ? r.ref : REF_VARSAYILAN.slice() };
+   } catch (e) {}
+}
+
+const DESEN_DENEY = /^D(\d+)-([ABC])(\d+)$/, DESEN_SIVI = /^S-(SIRKE|SU|GAZLI)(\d+)$/;
+const SIVI_AD = { A: 'SIRKE', B: 'SU', C: 'GAZLI' };
+function numuneAyir(k) {
+   let m = DESEN_DENEY.exec(k);
+   if (m) {
+     const d = +m[1], g = m[2], no = +m[3];
+     if (d === 0) return { tur: 'test', deney: 0, grup: null, no };
+     if (d === 9) return { tur: 'sivi', deney: 9, grup: SIVI_AD[g], no };
+     return { tur: 'deney', deney: d, grup: g, no };
+   }
+   m = DESEN_SIVI.exec(k); if (m) return { tur: 'sivi', deney: null, grup: m[1], no: +m[2] };
+   return { tur: 'test', deney: null, grup: null, no: null };
+}
+const ortamSensor = (k) => { const a = numuneAyir(k); if (a.tur !== 'deney') return 'oda'; return (a.grup === 'A' || (a.grup === 'C' && a.no <= 3)) ? 'buz' : 'oda'; };
+const SENSOR_AD = { buz: 'Buzdolabı (DS18B20)', oda: 'Oda (DHT)' };
+const GRUP_STIL = {
+   A: { renk: 'var(--a)', hex: '#0E5A6B', dash: '', sekil: 'c', ad: 'A: soğuk (≈4 °C)' },
+   B: { renk: 'var(--b)', hex: '#A84A08', dash: '9 5', sekil: 's', ad: 'B: oda (≈25 °C)' },
+   C: { renk: 'var(--c)', hex: '#55626B', dash: '2 5', sekil: 't', ad: 'C: boş kontrol' },
+   X: { renk: 'var(--x)', hex: '#6B3FA0', dash: '10 4 2 4', sekil: 'd', ad: 'Diğer (sıvı, deneme)' },
+};
+const stilOf = (k) => { const a = numuneAyir(k); return GRUP_STIL[a.tur === 'deney' ? a.grup : 'X']; };
+
+/* ====================== Dosya yükleme ====================== */
+// ESP32-CAM adı: D1_A2_2026-12-09_090012.jpg | internetsiz: D1_A2_saat_yok_5.jpg | eski panel adı: D1-A2_2026-12-09_09-00-12.jpg
+function adAyir(ad) {
+  let m = /^D(\d+)_([A-Za-z]\d+)_(\d{4}-\d{2}-\d{2})_(\d{2})(\d{2})(\d{2})\.jpe?g$/i.exec(ad);
+  if (m) return { numune: `D${m[1]}-${m[2].toUpperCase()}`, t: zamanOku(`${m[3]}T${m[4]}:${m[5]}:${m[6]}`) };
+  m = /^D(\d+)_([A-Za-z]\d+)_(.+)\.jpe?g$/i.exec(ad);
+  if (m) return { numune: `D${m[1]}-${m[2].toUpperCase()}`, t: null };
+  m = /^(.+?)_(\d{4}-\d{2}-\d{2})_(\d{2})-(\d{2})-(\d{2})\.jpe?g$/i.exec(ad);
+  if (m) return { numune: m[1].toUpperCase(), t: zamanOku(`${m[2]}T${m[3]}:${m[4]}:${m[5]}`) };
+  return null;
+}
+const dsGecerli = (v) => (v !== null && v > -55 && v < 125 && v !== 85) ? v : null;   // 85 = açılış değeri, -127 = okuma hatası
+const dhtGecerli = (v) => (v !== null && v > -40 && v < 80) ? v : null;
+const nemGecerli = (v) => (v !== null && v >= 0 && v <= 100) ? v : null;
+
+function sicaklikKur() {
+  const m = new Map(), say = { satir: S.sicHam.length, zamansiz: 0, ok: 0, ds: 0, dht: 0, sd: 0 };
+  for (const s of S.sicHam) {
+    const d = (s.durum || '').toLowerCase();
+    if (d === 'ok') say.ok++;
+    else { if (d.includes('ds18b20')) say.ds++; if (d.includes('dht')) say.dht++; if (d.includes('sd_yazilamadi')) say.sd++; }
+    const t = zamanOku(s.zaman ?? s.olcum_zamani);
+    if (t === null) { say.zamansiz++; continue; }
+    m.set(t, { t, buz: dsGecerli(num(s.buzdolabi_c)), oda: dhtGecerli(num(s.oda_c)), nem: nemGecerli(num(s.nem_yuzde ?? s.oda_nem)), durum: d });
+  }
+  S.temps = [...m.values()].sort((a, b) => a.t - b.t); S.sicSay = say;
+}
+function logEkle(satirlar) {
+  const m = new Map(S.log.map((r, i) => [baz(r.dosya) || `#${i}`, r]));
+  satirlar.forEach((r, i) => m.set(baz(r.dosya) || `#y${S.log.length + i}`, r));
+  S.log = [...m.values()];
+}
+async function dosyalariYukle(liste) {
+
+
+  const dosyalar = [...liste];
+  const mesaj = $('#yukMesaj'); mesaj.className = 'mesaj'; mesaj.textContent = 'Dosyalar okunuyor...';
+  const jpg = dosyalar.filter((d) => /\.jpe?g$/i.test(d.name));
+  const csvler = dosyalar.filter((d) => /\.(csv|txt)$/i.test(d.name));
+  let temp = 0, logN = 0, phN = 0, atlanan = [];
+  for (const d of csvler) {
+    const ad = d.name.toLowerCase(), satir = csvOku(await d.text());
+    if (ad.includes('sicaklik')) { S.sicHam = S.sicHam.concat(satir); temp += satir.length; }
+    else if (ad.includes('cekimler')) {
+      logEkle(satir.map((s) => { const kap = (s.kap || '').toUpperCase(), dn = (s.deney || '').trim(); return { dosya: s.dosya, numune_kodu: dn && kap ? `D${dn}-${kap}` : '', cekim_zamani: s.zaman, sure_ms: s.sure_ms, _cekimler: true }; }));
+      logN += satir.length;
+    }
+    else if (ad.includes('foto_log') || ad.includes('fotolog')) { logEkle(satir); logN += satir.length; }
+    else if (ad.includes('ph')) { satir.forEach((s) => { const p = { deney: +s.deney, grup: (s.grup || '').toUpperCase(), saat: +s.saat, ph: num(s.ph) }; if (p.ph !== null && [1, 2].includes(p.deney) && ['A', 'B'].includes(p.grup)) { S.ph.push(p); phN++; } }); }
+    else atlanan.push(d.name);
+  }
+  if (temp) sicaklikKur();
+  const var_ = new Set([...S.photos.map((p) => p.file.name), ...S.zamansiz]);
+  const logMap = new Map(S.log.map((r) => [baz(r.dosya), r]));
+  let yeni = 0, zamansizYeni = 0;
+  for (const d of jpg) {
+    if (var_.has(d.name)) continue;
+    const p = fotoKaydi(d, logMap.get(d.name.toLowerCase()));
+    if (p.zamansiz) { S.zamansiz.push(d.name); zamansizYeni++; } else { S.photos.push(p); yeni++; }
+  }
+  mesaj.textContent = `${yeni} fotoğraf, ${temp} sıcaklık satırı, ${logN} çekim kaydı, ${phN} pH satırı okundu.` + (zamansizYeni ? ` ${zamansizYeni} fotoğrafın saati bilinmiyor, analize alınmadı.` : '') + (atlanan.length ? ` Tanınmayan dosyalar: ${atlanan.join(', ')}` : '');
+  await olcVeCiz();
+}
+function fotoKaydi(file, logSatir) {
+  const a = adAyir(file.name);
+  let numune = a ? a.numune : '?', t = a ? a.t : null;
+  const uyari = [];
+  if (logSatir) {
+    const kod = (logSatir.numune_kodu || '').toUpperCase();
+    if (kod) { if (a && a.numune !== kod) uyari.push('Dosya adı ile çekim kaydındaki numune farklı: kayıt kullanıldı'); numune = kod; }
+    const lt = zamanOku(logSatir.cekim_zamani); if (lt !== null) t = lt;
+  }
+  if (t === null && file.lastModified / 1000 > 1577836800) { t = file.lastModified / 1000; uyari.push('Çekim zamanı okunamadı, dosya tarihi kullanıldı'); }
+  if (t === null) return { zamansiz: true };
+  if (numune === '?') uyari.push('Numune kodu dosya adından okunamadı');
+  return { file, numune, t, uyari, ...numuneAyir(numune) };
+}
+
+/* ====================== Ölçüm (F5) ====================== */
+function roiPx(roi, W, H) { const [rw, rh] = S.roi.ref; return [roi[0] * W / rw, roi[1] * H / rh, roi[2] * W / rw, roi[3] * H / rh].map(Math.round); }
+function medyanRoi(ctx, roi, W, H, ad) {
+  const [x, y, w, h] = roiPx(roi, W, H);
+  if (w <= 0 || h <= 0 || x < 0 || y < 0 || x + w > W || y + h > H) throw new Error(`${ad} bölgesi görüntü dışında (görüntü ${W}x${H})`);
+  if (w * h < 100) throw new Error(`${ad} alanı 100 pikselden küçük`);
+  const d = ctx.getImageData(x, y, w, h).data, hist = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)];
+  for (let i = 0; i < d.length; i += 4) { hist[0][d[i]]++; hist[1][d[i + 1]]++; hist[2][d[i + 2]]++; }
+  const n = w * h;
+  return hist.map((hh) => { let s = 0; for (let v = 0; v < 256; v++) { s += hh[v]; if (s >= n / 2) return v; } return 255; });
+}
+async function olc(file) {
+  const bmp = await createImageBitmap(file);
+  const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+  const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(bmp, 0, 0); bmp.close?.();
+  const o = { W: c.width, H: c.height };
+  try { o.rgbE = medyanRoi(ctx, S.roi.etiket, c.width, c.height, 'Etiket'); o.rgbK = medyanRoi(ctx, S.roi.kart, c.width, c.height, 'Referans kart'); }
+  catch (e) { o.hata = e.message; }
+  return o;
+}
+function duzelt(rgbE, rgbK) {
+  if (Math.min(...rgbK) < 20) throw new Error('Referans kart çok karanlık: düzeltme güvenilmez');
+  if (Math.max(...rgbK) >= 250) throw new Error('Referans kart aşırı parlak: düzeltme güvenilmez');
+  return rgbE.map((v, i) => Math.min(255, Math.max(0, v * S.roi.gercek[i] / rgbK[i])));
+}
+async function olcVeCiz() {
+  const ilerleme = $('#yukMesaj'); const toplam = S.photos.length;
+  for (let i = 0; i < toplam; i++) {
+    const p = S.photos[i];
+    if (!p.olcum) {
+      ilerleme.textContent = `Fotoğraflar ölçülüyor: ${i + 1} / ${toplam}`;
+
+
+      try { p.olcum = await olc(p.file); } catch (e) { p.olcum = { hata: 'Fotoğraf çözülemedi: ' + e.message }; }
+      if (i % 8 === 7) await sleep0();
+    }
+  }
+  türet(); ciz();
+  if (toplam) ilerleme.textContent = `Hazır: ${toplam} fotoğraf ölçüldü.`;
+}
+function sureUstu(sensor, bas, bit, esik = S.esik) {
+  const pts = S.temps.filter((r) => r[sensor] != null && r.t >= bas && r.t <= bit);
+  let ust = 0, bos = 0;
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const a = pts[i], b = pts[i + 1], dt = b.t - a.t;
+    if (dt > S.maxBosluk) { bos += dt; continue; }
+    const va = a[sensor] - esik, vb = b[sensor] - esik;
+    if (va > 0 && vb > 0) ust += dt; else if (va > 0 || vb > 0) ust += dt * (Math.max(va, vb) / (Math.abs(va) + Math.abs(vb)));
+  }
+  return { dk: ust / 60, bosDk: bos / 60, n: pts.length };
+}
+function enYakin(t, sensor) {
+  const T = S.temps.filter((r) => r[sensor] != null); if (!T.length) return null;
+  let lo = 0, hi = T.length - 1;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (T[mid].t < t) lo = mid + 1; else hi = mid; }
+  const adaylar = [lo - 1, lo].filter((j) => j >= 0 && j < T.length);
+  return T[adaylar.reduce((b, j) => Math.abs(T[j].t - t) < Math.abs(T[b].t - t) ? j : b)];
+}
+function türet() {
+  S.photos.sort((a, b) => a.t - b.t || a.file.name.localeCompare(b.file.name));
+  const taban = {};
+  for (const p of S.photos) {
+    p.hata = p.olcum?.hata || null; p.lab = null; p.de = null; p.saat = null; p.duz = null;
+    if (!p.hata) { try { p.duz = duzelt(p.olcum.rgbE, p.olcum.rgbK); p.lab = rgb2lab(...p.duz); } catch (e) { p.hata = e.message; } }
+    if (p.lab) { const b = (taban[p.numune] ||= p); p.de = deltaE(p.lab, b.lab); p.saat = (p.t - b.t) / 3600; p.baz = b; }
+    p.sensor = ortamSensor(p.numune);
+    // fotoğrafın ortam sensöründen, geçerli değeri olan en yakın kayıt (R8: ≤ 5 dk)
+    const ana = enYakin(p.t, p.sensor), r = ana || null;
+    p.tr = r; p.tFarkDk = r ? Math.abs(r.t - p.t) / 60 : null; p.ortam = r ? r[p.sensor] : null;
+    const bs = enYakin(p.t, 'buz'), od = enYakin(p.t, 'oda');
+    p.buzDeger = bs ? bs.buz : null; p.odaDeger = od ? od.oda : null;
+    p.ustSa = p.lab ? sureUstu(p.sensor, p.baz.t, p.t).dk / 60 : null;
+  }
+}
+
+/* ====================== Analiz (R1–R12) ====================== */
+const TOL = 3;   // [VARSAYIM] 24/48/72. saat için ±3 saat
+function grupDeger(deney, grup, hedef) {
+  const en = {};
+  for (const p of S.photos) {
+    if (p.tur !== 'deney' || p.deney !== deney || p.grup !== grup || p.de == null) continue;
+    const sp = Math.abs(p.saat - hedef);
+    if (sp <= TOL && (!(p.numune in en) || sp < en[p.numune].sp)) en[p.numune] = { sp, de: p.de };
+  }
+  return Object.fromEntries(Object.entries(en).map(([k, v]) => [k, v.de]));
+}
+function phSon() { const m = new Map(); S.ph.forEach((p) => m.set(`${p.deney}|${p.grup}|${p.saat}`, p.ph)); return m; }
+function r2() {
+  const sat = [1, 2].map((d) => {
+    const A = grupDeger(d, 'A', 48), B = grupDeger(d, 'B', 48), o = { deney: d, A, B, gecti: null };
+    if (Object.keys(A).length >= 3 && Object.keys(B).length >= 3) {
+      o.fark = ort(Object.values(B)) - ort(Object.values(A));
+      o.hepsi = Math.min(...Object.values(B)) > Math.max(...Object.values(A));
+      o.gecti = o.fark >= 5 && o.hepsi;
+    }
+    return o;
+  });
+  return { sat, gecti: sat.some((s) => s.gecti === null) ? null : sat.every((s) => s.gecti) };
+}
+function r3() {
+  const k = {};
+  for (const p of S.photos) if (p.tur === 'deney' && p.grup === 'C' && p.de != null && p.saat <= 72 + TOL) { const o = (k[p.numune] ||= { n: 0, max: 0 }); o.n++; o.max = Math.max(o.max, p.de); }
+  const say = Object.keys(k).length;
+  return { k, say, gecti: say >= 6 ? Object.values(k).every((v) => v.max < 5) : null };
+}
+function r45() {
+  const ph = phSon(), ciftler = [];
+  for (const d of [1, 2]) for (const g of ['A', 'B']) for (const sa of [24, 48, 72]) {
+    const de = Object.values(grupDeger(d, g, sa)), p = ph.get(`${d}|${g}|${sa}`);
+    if (de.length && p != null) ciftler.push({ d, g, sa, de: ort(de), n: de.length, ph: p });
+  }
+  const r = pearson(ciftler.map((c) => c.de), ciftler.map((c) => c.ph));
+  return { ciftler, r, r4: ciftler.length >= 12, r5: r === null ? null : r >= 0.7 };
+}
+
+
+function r9() {
+  const son = {};
+  for (const p of S.photos) if (p.tur === 'sivi' && p.lab) son[p.numune] = p;
+  const gr = {}; Object.values(son).forEach((p) => (gr[p.grup] ||= []).push(p.lab));
+  const ortLab = Object.fromEntries(Object.entries(gr).map(([g, l]) => [g, [0, 1, 2].map((i) => ort(l.map((x) => x[i])))]));
+  const adlar = Object.keys(ortLab).sort(), ciftler = [];
+  for (let i = 0; i < adlar.length; i++) for (let j = i + 1; j < adlar.length; j++) ciftler.push({ g: [adlar[i], adlar[j]], de: deltaE(ortLab[adlar[i]], ortLab[adlar[j]]) });
+  const tam = adlar.length === 3 && adlar.every((g) => gr[g].length >= 3);
+  return { ciftler, say: Object.fromEntries(adlar.map((g) => [g, gr[g].length])), gecti: tam ? ciftler.every((c) => c.de >= 5) : null };
+}
+function r1(numune) {
+  const l = S.photos.filter((p) => p.numune === numune && p.lab).slice(-5);
+  if (l.length < 5) return { gecti: null, n: l.length };
+  const c = []; for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) c.push(deltaE(l[i].lab, l[j].lab));
+  return { gecti: Math.max(...c) < 2, max: Math.max(...c), c, n: 5 };
+}
+function r6() {
+  const T = S.temps; if (!T.length) return { gecti: null };
+  const bas = T[0].t, bit = bas + 72 * 3600, beklenen = 864, esik = Math.ceil(0.95 * beklenen);
+  const say = { buz: 0, oda: 0 }; T.forEach((r) => { if (r.t >= bas && r.t < bit) { if (r.buz != null) say.buz++; if (r.oda != null) say.oda++; } });
+  const tam = T[T.length - 1].t >= bit - 300;
+  return { bas, bit, beklenen, esik, say, tam, gecti: tam ? (say.buz >= esik && say.oda >= esik) : null };
+}
+function r8() {
+  const sec = S.photos.filter((p) => p.numune.startsWith('D'));
+  const es = sec.filter((p) => p.tFarkDk != null && p.tFarkDk <= 5).length, gerek = Math.ceil(0.95 * sec.length);
+  return { n: sec.length, es, gerek, gecti: sec.length ? es >= gerek : null };
+}
+function r10() {
+  const cek = S.log.filter((r) => r._cekimler), satirlar = S.log.filter((r) => num(r.sure_ms) !== null);
+  const t = satirlar.filter((r) => (r.numune_kodu || '').toUpperCase().startsWith('D0-')), kume = t.length ? t : satirlar;
+  const ok = kume.filter((r) => num(r.sure_ms) <= 30000).length, gerek = Math.ceil(0.95 * kume.length);
+  return { n: kume.length, ok, gerek, gecti: kume.length >= 40 ? ok >= gerek : null, filtreli: t.length > 0, sureYok: cek.length > 0 && !satirlar.length };
+}
+function tutarlilik() {
+  const logAd = new Set(S.log.filter((r) => r._cekimler).map((r) => baz(r.dosya)).filter(Boolean));
+  if (!logAd.size) return null;
+  const jpgAd = new Set([...S.photos.map((p) => p.file.name.toLowerCase()), ...S.zamansiz.map((a) => a.toLowerCase())]);
+  return { kayit: logAd.size, foto: jpgAd.size, fotosuz: [...logAd].filter((a) => !jpgAd.has(a)).sort(sirala), kayitsiz: [...jpgAd].filter((a) => !logAd.has(a)).sort(sirala) };
+}
+function bosluklar() {
+  const g = [];
+  for (let i = 0; i + 1 < S.temps.length; i++) { const dt = S.temps[i + 1].t - S.temps[i].t; if (dt > S.maxBosluk) g.push({ bas: S.temps[i].t, bit: S.temps[i + 1].t, dk: dt / 60 }); }
+  return g;
+}
+
+/* ====================== Grafik ====================== */
+function ticks(a, b, n = 5) { const o = []; for (let i = 0; i <= n; i++) o.push(a + (b - a) * i / n); return o; }
+function sekilSvg(s, x, y, renk, r = 4.5) {
+  x = +x; y = +y;
+  if (s === 's') return `<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" fill="${renk}"`;
+  if (s === 't') return `<path d="M${x} ${y - r - 1}L${x + r + 1} ${y + r}L${x - r - 1} ${y + r}Z" fill="${renk}"`;
+  if (s === 'd') return `<path d="M${x} ${y - r - 1}L${x + r + 1} ${y}L${x} ${y + r + 1}L${x - r - 1} ${y}Z" fill="${renk}"`;
+  return `<circle cx="${x}" cy="${y}" r="${r}" fill="${renk}"`;
+}
+function grafik(o) {
+  const W = 1000, H = o.h || 300, m = { l: 62, r: 16, t: 14, b: 44 };
+  const X = (v) => m.l + (v - o.x0) / ((o.x1 - o.x0) || 1) * (W - m.l - m.r), Y = (v) => H - m.b - (v - o.y0) / ((o.y1 - o.y0) || 1) * (H - m.t - m.b);
+  let s = `<svg class="grafik" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.etiket)}">`;
+  for (const v of ticks(o.y0, o.y1)) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#D9E0E5"/><text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${v.toFixed(o.yOndalik ?? 1)}</text>`;
+  ticks(o.x0, o.x1).forEach((v, i, a) => { s += `<text x="${X(v)}" y="${H - 18}" text-anchor="${i === 0 ? 'start' : i === a.length - 1 ? 'end' : 'middle'}">${esc(o.xFmt(v))}</text>`; });
+  s += `<text x="16" y="${H / 2}" text-anchor="middle" transform="rotate(-90 16 ${H / 2})">${esc(o.yEtiket)}</text>`;
+  (o.dikey || []).forEach((v) => { s += `<line x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H - m.b}" stroke="#AEB9C1" stroke-width="1" stroke-dasharray="1 4"/>`; });
+  for (const se of o.seri) {
+    if (se.cizgi && se.pts.length > 1) s += `<path d="${se.pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="${se.hex}" stroke-width="2.2" ${se.dash ? `stroke-dasharray="${se.dash}"` : ''}/>`;
+
+
+    if (se.nokta) se.pts.forEach((p) => { s += `${sekilSvg(se.sekil, X(p[0]).toFixed(1), Y(p[1]).toFixed(1), se.hex, se.r)}><title>${esc(p[2] || '')}</title>${'</' + (se.sekil === 's' ? 'rect' : se.sekil === 'c' ? 'circle' : 'path') + '>'}`; });
+  }
+  return s + '</svg>';
+}
+function lejantHtml(ogeler) {
+  return ogeler.map((g) => `<span><svg width="44" height="14" aria-hidden="true">${g.cizgi ? `<line x1="0" y1="7" x2="44" y2="7" stroke="${g.hex}" stroke-width="3" ${g.dash ? `stroke-dasharray="${g.dash}"` : ''}/>` : ''}${g.sekil ? sekilSvg(g.sekil, 22, 7, g.hex, 4.5) + '/>' : ''}</svg>${esc(g.ad)}</span>`).join('');
+}
+function aralik(vals, pay = 0.08) { let a = Math.min(...vals), b = Math.max(...vals); if (a === b) { a -= 1; b += 1; } const p = (b - a) * pay; return [a - p, b + p]; }
+
+function ciz() {
+  const P = S.photos, T = S.temps, dolu = P.some((p) => p.de != null);
+  $('#demoBant').hidden = !S.demo;
+  kartlariCiz(); phCiz(); fotoTablosu(); sonuclariCiz(); kalibreListe();
+  const zam = [...T.map((r) => r.t), ...P.map((p) => p.t)];
+  if (!zam.length) { $('#gSic').innerHTML = $('#gDe').innerHTML = $('#gSure').innerHTML = '<p class="not">Henüz veri yok.</p>'; $('#lSic').innerHTML = $('#lDe').innerHTML = $('#lSure').innerHTML = ''; return; }
+  const x0 = Math.min(...zam), x1 = Math.max(...zam), xf = (v) => zStr(v);
+  const sicSeri = []; const lj = [];
+  for (const [k, ad, st] of [['buz', 'Buzdolabı (DS18B20)', GRUP_STIL.A], ['oda', 'Oda (DHT)', GRUP_STIL.B]]) {
+    const pts = T.filter((r) => r[k] != null).map((r) => [r.t, r[k], `${ad}: ${f(r[k], 1)} °C, ${zStr(r.t)}`]);
+    if (pts.length) { sicSeri.push({ pts, hex: st.hex, dash: st.dash, cizgi: true }); lj.push({ ad, hex: st.hex, dash: st.dash, cizgi: true }); }
+  }
+  if (sicSeri.length) {
+    const [y0, y1] = aralik(sicSeri.flatMap((s) => s.pts.map((p) => p[1])));
+    $('#gSic').innerHTML = grafik({ etiket: 'Sıcaklık geçmişi', x0, x1, y0, y1, xFmt: xf, yEtiket: '°C', seri: sicSeri, dikey: P.map((p) => p.t) });
+    $('#lSic').innerHTML = lejantHtml(lj);
+  } else { $('#gSic').innerHTML = '<p class="not">Sıcaklık verisi yüklenmedi.</p>'; $('#lSic').innerHTML = ''; }
+  if (!dolu) { $('#gDe').innerHTML = '<p class="not">ΔE hesaplanabilen fotoğraf yok.</p>'; $('#lDe').innerHTML = ''; $('#gSure').innerHTML = ''; $('#lSure').innerHTML = ''; return; }
+  const kaplar = {}; P.filter((p) => p.de != null).forEach((p) => (kaplar[p.numune] ||= []).push(p));
+  const deSeri = Object.entries(kaplar).sort((a, b) => sirala(a[0], b[0])).map(([k, l]) => { const st = stilOf(k); return { pts: l.map((p) => [p.t, p.de, `${k}: ΔE ${f(p.de)}, ${zStr(p.t)}, ortam ${f(p.ortam, 1)} °C`]), hex: st.hex, dash: st.dash, cizgi: true, nokta: true, sekil: st.sekil, r: 3.2 }; });
+  const [, d1] = aralik(deSeri.flatMap((s) => s.pts.map((p) => p[1])), 0.06);
+  $('#gDe').innerHTML = grafik({ etiket: 'ΔE zaman içinde', x0, x1, y0: 0, y1: d1, xFmt: xf, yEtiket: 'ΔE', seri: deSeri, dikey: [] });
+  const gl = new Set(Object.keys(kaplar).map((k) => { const a = numuneAyir(k); return a.tur === 'deney' ? a.grup : 'X'; }));
+  $('#lDe').innerHTML = lejantHtml([...gl].sort().map((g) => ({ ad: GRUP_STIL[g].ad, hex: GRUP_STIL[g].hex, dash: GRUP_STIL[g].dash, cizgi: true, sekil: GRUP_STIL[g].sekil })));
+  const dg = {}; P.filter((p) => p.de != null && p.ustSa != null).forEach((p) => { const g = p.tur === 'deney' ? p.grup : 'X'; (dg[g] ||= []).push([p.ustSa, p.de, `${p.numune}: ${f(p.ustSa, 1)} sa >10 °C, ΔE ${f(p.de)}`]); });
+  const sd = Object.entries(dg).map(([g, pts]) => ({ pts, hex: GRUP_STIL[g].hex, sekil: GRUP_STIL[g].sekil, nokta: true, r: 4.5 }));
+  const xs = sd.flatMap((s) => s.pts.map((p) => p[0])), ys = sd.flatMap((s) => s.pts.map((p) => p[1]));
+  $('#gSure').innerHTML = grafik({ etiket: 'ΔE ve 10 °C üstü süre', x0: 0, x1: Math.max(1, ...xs) * 1.05, y0: Math.min(0, ...ys), y1: Math.max(...ys) * 1.08 + 0.1, xFmt: (v) => v.toFixed(0) + ' sa', yEtiket: 'ΔE', seri: sd, h: 320 });
+  $('#lSure').innerHTML = lejantHtml(Object.keys(dg).sort().map((g) => ({ ad: GRUP_STIL[g].ad, hex: GRUP_STIL[g].hex, sekil: GRUP_STIL[g].sekil })));
+}
+
+/* ====================== Bölümler ====================== */
+function kartlariCiz() {
+  const T = S.temps, P = S.photos, hatali = P.filter((p) => p.hata).length, eksikSic = P.filter((p) => p.tFarkDk == null || p.tFarkDk > 5).length;
+  const son = T.length ? T[T.length - 1].t : null, sy = S.sicSay, bos = bosluklar();
+  const sensorHata = sy ? sy.ds + sy.dht : 0, zamansizToplam = (sy ? sy.zamansiz : 0) + S.zamansiz.length;
+  $('#kartlar').innerHTML = [
+    ['Fotoğraf', P.length, false], ['Analiz hatası', hatali, hatali > 0],
+    ['Sıcaklık kaydı', T.length, false], ['Son sıcaklık verisi', son ? zStr(son) : '-', false],
+    ['Sıcaklığı 5 dk dışında kalan foto', eksikSic, eksikSic > 0 && P.length > 0], ['Veri boşluğu (>15 dk)', bos.length, bos.length > 0],
+    ['Sensör hatası olan satır', sensorHata, sensorHata > 0], ['Saati bilinmeyen kayıt (sıcaklık + foto)', zamansizToplam, zamansizToplam > 0],
+    ['SD yazma hatası', sy ? sy.sd : 0, sy ? sy.sd > 0 : false],
+  ].map(([a, b, k]) => `<div class="kutu${k ? ' kotu' : ''}"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('');
+  let h = '';
+  if (sy && sy.satir) h += `<h3>sicaklik.csv durum özeti</h3>${tab(['Toplam satır', 'durum = ok', 'DS18B20 hatası', 'DHT hatası', 'SD yazma hatası', 'Saati yok'], [[sy.satir, sy.ok, sy.ds, sy.dht, sy.sd, sy.zamansiz]])}<p class="not">Hatalı satırda ilgili sensörün değeri boştur ya da geçersizdir (85 veya -127 °C); grafiğe ve R6 sayımına girmez.</p>`;
+
+
+  if (S.zamansiz.length) h += `<h3>Saati bilinmeyen fotoğraflar (analize alınmadı)</h3><p class="not">${S.zamansiz.map(esc).join(', ')}</p>`;
+  if (bos.length) h += `<h3>Sıcaklık verisi boşlukları</h3><div class="kaydir kisa"><table><tr><th>Başlangıç</th><th>Bitiş</th><th>Süre (dk)</th></tr>${bos.map((x) => `<tr><td>${zStr(x.bas)}</td><td>${zStr(x.bit)}</td><td>${f(x.dk, 0)}</td></tr>`).join('')}</table></div><p class="not">R6: toplam kesinti 3 saat 35 dakikayı aşmamalı.</p>`;
+  $('#kaliteDetay').innerHTML = h;
+}
+const rozet = (g) => g == null ? '<span class="rozet bos">Veri eksik</span>' : g ? '<span class="rozet evet">✓ Sağlandı</span>' : '<span class="rozet hayir">✗ Sağlanmadı</span>';
+const tab = (b, s) => `<div class="kaydir kisa"><table><thead><tr>${b.map((x) => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${s.map((r) => `<tr>${r.map((h) => `<td>${h}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const degerler = (o) => Object.entries(o).sort((a, b) => sirala(a[0], b[0])).map(([k, v]) => `${esc(k)}: ${f(v)}`).join('<br>') || '-';
+
+function sonuclariCiz() {
+  const a2 = r2(), a3 = r3(), a45 = r45(), a6 = r6(), a8 = r8(), a9 = r9(), a10 = r10(), tut = tutarlilik();
+  const r1Num = [...new Set(S.photos.filter((p) => p.lab).map((p) => p.numune))].filter((k) => S.photos.filter((p) => p.numune === k && p.lab).length >= 5).sort(sirala);
+  const onceki1 = $('#r1Sec')?.value, secili = r1Num.includes(onceki1) ? onceki1 : (r1Num.find((k) => k.startsWith('D0-')) || (r1Num.includes('T-R1') ? 'T-R1' : r1Num[0]));
+  const a1 = secili ? r1(secili) : { gecti: null, n: 0 };
+  const sureSec = $('#r11Sensor')?.value || 'buz';
+  const tutHtml = tut ? `<p>${rozet(!tut.fotosuz.length && !tut.kayitsiz.length)} · cekimler.csv'de ${tut.kayit} kayıt, kartta ${tut.foto} fotoğraf</p>${tut.fotosuz.length ? `<p class="not">Kaydı var, fotoğrafı yok (${tut.fotosuz.length}): ${tut.fotosuz.map(esc).join(', ')}</p>` : ''}${tut.kayitsiz.length ? `<p class="not">Fotoğrafı var, kaydı yok (${tut.kayitsiz.length}): ${tut.kayitsiz.map(esc).join(', ')}</p>` : ''}` : '<p class="not">cekimler.csv yüklenmedi.</p>';
+  $('#sonuclar').innerHTML = `
+  <h3>R1: tekrarlanabilirlik (aynı etiket, art arda 5 fotoğraf, tüm ikili ΔE &lt; 2)</h3>
+  <div class="satir"><div><label for="r1Sec">Numune</label><select id="r1Sec">${r1Num.map((k) => `<option${k === secili ? ' selected' : ''}>${esc(k)}</option>`).join('') || '<option>-</option>'}</select></div></div>
+  <p>${rozet(a1.gecti)} ${a1.max != null ? `· en büyük ikili ΔE: <b>${f(a1.max)}</b> (10 karşılaştırma: ${a1.c.map((x) => f(x)).join(', ')})` : '· aynı numuneden en az 5 fotoğraf gerekli (deneme için deney 0 yazın)'}</p>
+  <h3>R2: 48. saatte B (oda) ortalama ΔE, A (soğuk) ortalamasından en az 5 fazla; B değerlerinin tümü A'dan büyük</h3>
+  ${tab(['Deney', 'A kapları', 'B kapları', 'B − A', 'B tümü > A tümü', 'Sonuç'], a2.sat.map((s) => [s.deney, degerler(s.A), degerler(s.B), f(s.fark), s.hepsi == null ? '-' : s.hepsi ? 'Evet' : 'Hayır', rozet(s.gecti)]))}
+  <p>Genel: ${rozet(a2.gecti)}</p>
+  <h3>R3: boş kontrol kaplarında (C) 72 saat boyunca ΔE &lt; 5</h3>
+  ${tab(['Kap', 'Ölçüm', 'En büyük ΔE'], Object.entries(a3.k).sort((a, b) => sirala(a[0], b[0])).map(([k, v]) => [esc(k), v.n, f(v.max)]))}
+  <p>Kap sayısı: ${a3.say} (deney başına 6 beklenir) · ${rozet(a3.gecti)}</p>
+  <h3>R4 ve R5: ΔE–pH çiftleri (R4: en az 12 çift; R5: Pearson r ≥ 0,7)</h3>
+  ${tab(['Deney', 'Grup', 'Saat', 'ΔE (grup ort.)', 'Kap', 'pH'], a45.ciftler.map((c) => [c.d, c.g, c.sa, f(c.de), c.n, f(c.ph)]))}
+  <p>Çift sayısı: <b>${a45.ciftler.length} / 12</b> ${rozet(a45.r4)} · Pearson r: <b>${f(a45.r, 3)}</b> ${rozet(a45.r5)}</p>
+  ${a45.ciftler.length && a45.ciftler.length < 12 ? '<p class="not">Çift sayısı 12\'den az: sonuç yalnızca ön bulgudur (RK7).</p>' : ''}
+  <div id="gPh"></div><div class="lejant" id="lPh"></div>
+  <h3>R6: 72 saatte sensör başına en az 821 / 864 geçerli kayıt</h3>
+  <p>${rozet(a6.gecti)} ${a6.say ? `· buzdolabı: <b>${a6.say.buz}</b>, oda: <b>${a6.say.oda}</b> (beklenen ${a6.beklenen}, gerekli en az ${a6.esik}); pencere ${zStr(a6.bas)} – ${zStr(a6.bit)}${a6.tam ? '' : ' (72 saatlik pencere henüz dolmamış)'}` : '· sıcaklık verisi yok'}</p>
+  <h3>R8: fotoğrafların en az %95'inde çekim anına ≤ 5 dakika uzakta sıcaklık kaydı (D kapları)</h3>
+  <p>${rozet(a8.gecti)} · ${a8.es} / ${a8.n} fotoğraf eşleşti (gerekli en az ${a8.gerek})</p>
+  <h3>R9: üç sıvı grubu (sirke, su, gazlı su) arasında ΔE ≥ 5</h3>
+  ${tab(['Gruplar', 'ΔE'], a9.ciftler.map((c) => [esc(c.g.join(' – ')), f(c.de)]))}
+  <p>${rozet(a9.gecti)} ${Object.keys(a9.say).length ? '· kap sayıları: ' + Object.entries(a9.say).map(([g, n]) => `${esc(g)}: ${n}`).join(', ') : '· deney 9 fotoğrafı yok'}</p>
+  <h3>R10: çekim süresi ≤ 30 sn, 40 denemede en az 38 başarı</h3>
+  <p>${rozet(a10.gecti)} · ${a10.sureYok ? 'cekimler.csv içinde <code>sure_ms</code> sütunu yok: çekim süresi bu dosyadan ölçülemez.' : `${a10.ok} / ${a10.n} deneme 30 sn içinde (gerekli en az ${a10.gerek})${a10.filtreli ? ' · yalnız deney 0 satırları' : ''}${a10.n && a10.n < 40 ? ' · 40 deneme tamamlanmamış' : ''}`}</p>
+  <h3>R10 yardımcı kontrol: fotoğraf dosyası ile çekim kaydı eşleşiyor mu</h3>
+  ${tutHtml}
+  <h3>R11: 10 °C üstünde geçen toplam süre (beklenen 3 sa 45 dk – 4 sa 15 dk)</h3>
+  <div class="satir">
+    <div><label for="r11Sensor">Sensör</label><select id="r11Sensor"><option value="buz"${sureSec === 'buz' ? ' selected' : ''}>Buzdolabı (DS18B20)</option><option value="oda"${sureSec === 'oda' ? ' selected' : ''}>Oda (DHT)</option></select></div>
+    <div><label for="r11B">Başlangıç</label><input type="datetime-local" id="r11B" value="${esc($('#r11B')?.value || '')}"></div>
+    <div><label for="r11E">Bitiş</label><input type="datetime-local" id="r11E" value="${esc($('#r11E')?.value || '')}"></div>
+    <button class="ikincil" id="r11Hesap">Hesapla</button>
+  </div>
+  <p id="r11Cikti" class="not">Tarih aralığını (probun 4 saat oda sıcaklığında tutulduğu süre) seçip Hesapla'ya basın. Seçmezseniz tüm kayıt hesaba katılır.</p>`;
+  $('#r1Sec')?.addEventListener('change', sonuclariCiz);
+
+
+  $('#r11Hesap')?.addEventListener('click', () => {
+    const sn = $('#r11Sensor').value, b = $('#r11B').value ? Date.parse($('#r11B').value + ':00+03:00') / 1000 : -Infinity, e = $('#r11E').value ? Date.parse($('#r11E').value + ':00+03:00') / 1000 : Infinity;
+    const r = sureUstu(sn, b, e), sa = Math.floor(r.dk / 60), dk = Math.round(r.dk - sa * 60), ok = r.dk >= 225 && r.dk <= 255;
+    $('#r11Cikti').className = ''; $('#r11Cikti').innerHTML = `10 °C üstünde: <b>${sa} sa ${dk} dk</b> (${f(r.dk, 1)} dk) · ${r.n} kayıt${r.bosDk ? ` · ${f(r.bosDk, 0)} dk veri boşluğu sayılmadı` : ''} · beklenen 3 sa 45 dk – 4 sa 15 dk aralığı için ${rozet(ok)}`;
+  });
+  if (a45.ciftler.length) {
+    const gr = {}; a45.ciftler.forEach((c) => (gr[c.g] ||= []).push([c.de, c.ph, `Deney ${c.d}, grup ${c.g}, ${c.sa}. saat: ΔE ${f(c.de)}, pH ${f(c.ph)}`]));
+    const se = Object.entries(gr).map(([g, pts]) => ({ pts, hex: GRUP_STIL[g].hex, sekil: GRUP_STIL[g].sekil, nokta: true, r: 5 }));
+    const xs = a45.ciftler.map((c) => c.de), ys = a45.ciftler.map((c) => c.ph), [xa, xb] = aralik(xs, 0.1), [ya, yb] = aralik(ys, 0.1);
+    $('#gPh').innerHTML = grafik({ etiket: 'ΔE ve pH', x0: Math.min(0, xa), x1: xb, y0: ya, y1: yb, xFmt: (v) => v.toFixed(1), yEtiket: 'pH', yOndalik: 2, seri: se, h: 300 });
+    $('#lPh').innerHTML = lejantHtml(Object.keys(gr).sort().map((g) => ({ ad: GRUP_STIL[g].ad, hex: GRUP_STIL[g].hex, sekil: GRUP_STIL[g].sekil }))) + `<span>Pearson r = ${f(a45.r, 3)}</span>`;
+  }
+}
+function phCiz() {
+  $('#phTablo').innerHTML = S.ph.length ? tab(['#', 'Deney', 'Grup', 'Saat', 'pH'], S.ph.map((p, i) => [i + 1, p.deney, p.grup, p.saat, f(p.ph)])) : '<p class="not">Henüz pH girilmedi.</p>';
+}
+function fotoTablosu() {
+  const sec = $('#filtre'), onceki = sec.value, kaplar = ['Tümü', ...[...new Set(S.photos.map((p) => p.numune))].sort(sirala)];
+  sec.innerHTML = kaplar.map((k) => `<option${k === onceki ? ' selected' : ''}>${esc(k)}</option>`).join('');
+  const liste = S.photos.filter((p) => sec.value === 'Tümü' || p.numune === sec.value);
+  $('#fotoTablo').innerHTML = `<thead><tr><th>Foto</th><th>Numune</th><th>Çekim zamanı</th><th>Saat</th><th>ΔE</th><th>Ortam sensörü</th><th>Ortam °C</th><th>Buzdolabı °C</th><th>Oda °C</th><th>Sıcaklık kaydı farkı (dk)</th><th>10 °C üstü (sa)</th><th>Not</th></tr></thead><tbody>${liste.map((p) => {
+    const notlar = [...p.uyari, p.hata, p.tFarkDk == null ? 'Sıcaklık kaydı yok' : p.tFarkDk > 5 ? 'Sıcaklık kaydı 5 dk dışında' : ''].filter(Boolean);
+    return `<tr class="${notlar.length ? 'kotu' : ''}"><td><img class="kucuk" data-i="${S.photos.indexOf(p)}" alt="${esc(p.numune)} fotoğrafı" src="${p.url ||= URL.createObjectURL(p.file)}" loading="lazy"></td><td><b>${esc(p.numune)}</b></td><td>${zStr(p.t, true)}</td><td>${f(p.saat, 1)}</td><td>${f(p.de)}</td><td>${esc(SENSOR_AD[p.sensor])}</td><td>${f(p.ortam, 1)}</td><td>${f(p.buzDeger, 1)}</td><td>${f(p.odaDeger, 1)}</td><td>${f(p.tFarkDk, 1)}</td><td>${f(p.ustSa, 1)}</td><td>${esc(notlar.join('; '))}</td></tr>`;
+  }).join('')}</tbody>`;
+  $('#fotoTablo').querySelectorAll('img.kucuk').forEach((im) => im.addEventListener('click', () => detay(S.photos[+im.dataset.i])));
+}
+function roiCiz(x, bmp, olcek) {
+  for (const [roi, renk, ad] of [[S.roi.etiket, '#00C853', 'etiket'], [S.roi.kart, '#FF9100', 'kart']]) {
+    const r = roiPx(roi, bmp.width, bmp.height);
+    x.strokeStyle = renk; x.lineWidth = 3; x.strokeRect(r[0] * olcek, r[1] * olcek, r[2] * olcek, r[3] * olcek);
+    x.fillStyle = renk; x.font = 'bold 15px sans-serif'; x.fillText(ad, r[0] * olcek, Math.max(14, r[1] * olcek - 5));
+  }
+}
+async function detay(p) {
+  $('#dlgBaslik').textContent = `${p.numune} · ${zStr(p.t, true)}`;
+  const bmp = await createImageBitmap(p.file), c = $('#dlgCanvas'), olcek = Math.min(1, 880 / bmp.width);
+  c.width = bmp.width * olcek; c.height = bmp.height * olcek; const x = c.getContext('2d'); x.drawImage(bmp, 0, 0, c.width, c.height);
+  roiCiz(x, bmp, olcek);
+  const o = p.olcum || {};
+  $('#dlgBilgi').innerHTML = `Etiket RGB (ham): ${(o.rgbE || []).join(', ') || '-'} · Kart RGB: ${(o.rgbK || []).join(', ') || '-'} · Düzeltilmiş: ${(p.duz || []).map((v) => v.toFixed(1)).join(', ') || '-'} · Lab: ${(p.lab || []).map((v) => v.toFixed(2)).join(', ') || '-'}<br>ΔE: <b>${f(p.de)}</b> · Ortam: ${esc(SENSOR_AD[p.sensor])} ${f(p.ortam, 1)} °C (kayıt farkı ${f(p.tFarkDk, 1)} dk)`;
+  $('#dlg').showModal();
+}
+
+/* ====================== Kalibrasyon ====================== */
+function roiGirdiYaz() {
+  [['ex', 'etiket', 0], ['ey', 'etiket', 1], ['ew', 'etiket', 2], ['eh', 'etiket', 3], ['kx', 'kart', 0], ['ky', 'kart', 1], ['kw', 'kart', 2], ['kh', 'kart', 3]].forEach(([id, k, i]) => { $('#' + id).value = S.roi[k][i]; });
+  ['kr', 'kg', 'kb'].forEach((id, i) => { $('#' + id).value = S.roi.gercek[i]; });
+  $('#rw').value = S.roi.ref[0]; $('#rh').value = S.roi.ref[1];
+}
+function roiGirdiOku() {
+  const g = (id) => +$('#' + id).value;
+  S.roi = { etiket: [g('ex'), g('ey'), g('ew'), g('eh')], kart: [g('kx'), g('ky'), g('kw'), g('kh')], gercek: [g('kr'), g('kg'), g('kb')], ref: [Math.max(1, g('rw')), Math.max(1, g('rh'))] };
+  if (!S.demo) LS.yaz('freshtrack_roi', JSON.stringify(S.roi));
+}
+function kalibreListe() {
+
+
+  const sec = $('#kfoto'), onceki = sec.value;
+  sec.innerHTML = S.photos.map((p, i) => `<option value="${i}"${String(i) === onceki ? ' selected' : ''}>${esc(p.numune)} · ${zStr(p.t)}</option>`).join('') || '<option value="">(fotoğraf yok)</option>';
+  kalibreOnizle();
+}
+let kSayac = 0;
+async function kalibreOnizle() {
+  const idx = $('#kfoto').value, p = S.photos[+idx], c = $('#kCanvas'), my = ++kSayac;
+  if (!p) { c.width = 10; c.height = 10; $('#kOlcum').textContent = ''; return; }
+  roiGirdiOku();
+  const bmp = await createImageBitmap(p.file); if (my !== kSayac) return;
+  const olcek = Math.min(1, 900 / bmp.width); c.width = bmp.width * olcek; c.height = bmp.height * olcek;
+  const x = c.getContext('2d'); x.drawImage(bmp, 0, 0, c.width, c.height);
+  roiCiz(x, bmp, olcek);
+  const t = document.createElement('canvas'); t.width = bmp.width; t.height = bmp.height; const tx = t.getContext('2d', { willReadFrequently: true }); tx.drawImage(bmp, 0, 0);
+  try {
+    const e = medyanRoi(tx, S.roi.etiket, t.width, t.height, 'Etiket'), k = medyanRoi(tx, S.roi.kart, t.width, t.height, 'Referans kart'), d = duzelt(e, k);
+    $('#kOlcum').textContent = `Görüntü ${t.width}x${t.height} (referans ${S.roi.ref[0]}x${S.roi.ref[1]}) · etiket RGB ${e.join(', ')} · kart RGB ${k.join(', ')} · düzeltilmiş etiket ${d.map((v) => v.toFixed(1)).join(', ')} · Lab ${rgb2lab(...d).map((v) => v.toFixed(2)).join(', ')}`;
+  } catch (er) { $('#kOlcum').textContent = 'Ölçülemedi: ' + er.message; }
+}
+
+/* ====================== Dosya kaydetme (indirme yeteneği ya da kopyalama kutusu) ====================== */
+let DL = null;
+try { if (window.claude && window.claude.use) window.claude.use('downloads').then((d) => { DL = d; }).catch(() => {}); } catch (e) {}
+function kopyaKutusu(ad, metin) {
+  $('#kopyaBaslik').textContent = ad; $('#kopyaMetin').value = metin; $('#kopyaMesaj').textContent = '';
+  $('#dlgKopya').showModal();
+}
+async function dosyaVer(ad, metin, mesajId) {
+  const m = $(mesajId); m.className = 'mesaj'; m.textContent = '';
+  if (DL) {
+    try { await DL.save({ filename: ad, data: metin }); m.textContent = `${ad} kaydedildi.`; return; }
+    catch (e) { if (e && e.code === 'declined') { m.textContent = 'Kaydetme iptal edildi.'; return; } m.textContent = 'Dosya kaydedilemedi, içerik metin kutusunda açıldı.'; }
+  }
+  kopyaKutusu(ad, metin);
+}
+
+/* ====================== CSV dışa aktarma (R12) ====================== */
+function csvIndir(ay) {
+  const ph = phSon(), baslik = ['foto_dosyasi', 'numune_kodu', 'cekim_zamani', 'saat', 'delta_e', 'ortam_sensoru', 'ortam_c', 'buzdolabi_c', 'oda_c', 'nem_yuzde', 'sicaklik_kaydi_fark_dk', 'on_c_ustu_saat', 'ph', 'analiz_notu'];
+  const hucre = (v) => { const s = v == null ? '' : String(v); return /[",;\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const satir = S.photos.map((p) => {
+    let pv = null;
+    if (p.tur === 'deney' && p.saat != null && (p.grup === 'A' || p.grup === 'B')) for (const h of [24, 48, 72]) if (Math.abs(p.saat - h) <= TOL) { pv = ph.get(`${p.deney}|${p.grup}|${h}`) ?? null; break; }
+    const nem = enYakin(p.t, p.sensor === 'oda' ? 'oda' : 'buz');
+    return [p.file.name, p.numune, zTam(p.t), p.saat == null ? '' : p.saat.toFixed(2), p.de == null ? '' : p.de.toFixed(3), p.tr ? SENSOR_AD[p.sensor] : '', p.ortam ?? '', p.buzDeger ?? '', p.odaDeger ?? '', (p.sensor === 'oda' && nem?.nem != null) ? nem.nem : '', p.tFarkDk == null ? '' : p.tFarkDk.toFixed(1), p.ustSa == null ? '' : p.ustSa.toFixed(2), pv ?? '', [...p.uyari, p.hata].filter(Boolean).join('; ')];
+  });
+  const metin = '﻿' + [baslik, ...satir].map((r) => r.map(hucre).join(ay)).join('\r\n');
+  dosyaVer('freshtrack_analiz.csv', metin, '#disMesaj');
+}
+
+/* ====================== Örnek veri (yalnızca deneme için) ====================== */
+function rastgele(tohum) { let s = tohum >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+async function demoUret() {
+  const rnd = rastgele(42), t0 = Date.parse('2026-12-09T09:00:00+03:00') / 1000, W = 400, H = 300;
+  S.roi = { etiket: [200, 110, 60, 60], kart: [90, 110, 60, 60], gercek: [180, 180, 180], ref: [W, H] }; roiGirdiYaz();
+  const BAZ = [130, 100, 150], HIZ = { A: 0.8, B: 5, C: 0 };
+  const dosyalar = [], cek = [];
+  const yerel = (tt) => new Date((tt + 3 * 3600) * 1000).toISOString();
+  const foto = (deney, kap, saat, kayD) => new Promise((res) => {
+    const grup = kap[0];
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    const par = 0.97 + rnd() * 0.06, kay = kayD ?? HIZ[grup] * saat / 24, e = [BAZ[0] - 2 * kay, BAZ[1] + kay, BAZ[2] - kay].map((v) => v * par + (rnd() - 0.5) * 1.2);
+    const kart = 180 * par;
+    x.fillStyle = 'rgb(30,30,30)'; x.fillRect(0, 0, W, H);
+    x.fillStyle = `rgb(${e.map((v) => Math.round(v)).join(',')})`; x.fillRect(...S.roi.etiket);
+    x.fillStyle = `rgb(${Math.round(kart)},${Math.round(kart)},${Math.round(kart)})`; x.fillRect(...S.roi.kart);
+    const tt = t0 + saat * 3600 + Math.round(rnd() * 50), p = yerel(tt), gun = p.slice(0, 10), sa = p.slice(11, 19);
+
+
+    const ad = `D${deney}_${kap}_${gun}_${sa.replace(/:/g, '')}.jpg`;
+    cek.push(`${gun} ${sa},${deney},${kap},${ad}`);
+    c.toBlob((b) => res(new File([b], ad, { type: 'image/jpeg' })), 'image/jpeg', 0.92);
+  });
+  for (const d of [1, 2]) for (const [g, adet] of [['A', 3], ['B', 3], ['C', 6]]) for (let i = 1; i <= adet; i++) for (const sa of [0, 12, 24, 36, 48, 60, 72]) dosyalar.push(await foto(d, `${g}${i}`, sa));
+  for (let i = 0; i < 5; i++) dosyalar.push(await foto(0, 'A1', 80 + i / 60, 0)); // R1: deney 0, art arda 5 çekim
+  for (const [g, kd] of [['A', -6], ['B', 0], ['C', 7]]) for (let i = 1; i <= 3; i++) dosyalar.push(await foto(9, `${g}${i}`, 90, kd));    // R9: deney 9, sirke / su / gazlı su
+  let sic = 'zaman,buzdolabi_C,oda_C,nem_yuzde,durum\n';
+  for (let i = 0; i <= 100 * 12; i++) {
+    const tt = t0 + i * 300, sa = i / 12; if (sa >= 30 && sa < 30 + 40 / 60) continue;
+    const z = yerel(tt).slice(0, 19).replace('T', ' ');
+    let b = (4 + 0.3 * Math.sin(i / 17) + (rnd() - 0.5) * 0.3).toFixed(2), o = (25 + 1.5 * Math.sin(i / 144 * 2 * Math.PI) + (rnd() - 0.5) * 0.4).toFixed(2), n = (50 + (rnd() - 0.5) * 6).toFixed(1), du = 'ok';
+    if (i === 200 || i === 201) { b = 'nan'; du = 'ds18b20_hata'; }
+    if (i === 400) { o = 'nan'; n = 'nan'; du = 'dht_hata'; }
+    sic += `${i === 600 ? 'saat_yok_1' : z},${b},${o},${n},${du}\n`;
+  }
+  let ph = 'deney,grup,saat,ph\n';
+  for (const d of [1, 2]) for (const [g, ps] of [['A', [6.2, 6.3, 6.4]], ['B', [6.5, 7.1, 7.9]]]) [24, 48, 72].forEach((sa, i) => { ph += `${d},${g},${sa},${(ps[i] + (rnd() - 0.5) * 0.15).toFixed(2)}\n`; });
+  dosyalar.push(new File([sic], 'sicaklik.csv', { type: 'text/csv' }), new File(['zaman,deney,kap,dosya\n' + cek.join('\n') + '\n'], 'cekimler.csv', { type: 'text/csv' }), new File([ph], 'ph.csv', { type: 'text/csv' }));
+  return dosyalar;
+}
+function temizle() {
+  if (S.demo && S.roiOnceki) { S.roi = S.roiOnceki; S.roiOnceki = null; roiGirdiYaz(); }
+  S.photos.forEach((p) => p.url && URL.revokeObjectURL(p.url));
+  S.photos = []; S.temps = []; S.ph = []; S.log = []; S.sicHam = []; S.zamansiz = []; S.sicSay = null; S.demo = false; $('#yukMesaj').textContent = ''; ciz();
+}
+async function demoYukle() {
+  const eski = S.demo ? S.roiOnceki : JSON.parse(JSON.stringify(S.roi));
+  temizle(); S.roiOnceki = eski; S.demo = true; $('#yukMesaj').textContent = 'Örnek veri üretiliyor...'; $('#demoBant').hidden = false;
+  await dosyalariYukle(await demoUret());
+}
+
+/* ====================== Olaylar ====================== */
+$('#klasorSec').onclick = () => $('#klasorGirdi').click();
+$('#dosyaSec').onclick = () => $('#dosyaGirdi').click();
+$('#klasorGirdi').onchange = (e) => { if (e.target.files.length) dosyalariYukle(e.target.files); e.target.value = ''; };
+$('#dosyaGirdi').onchange = (e) => { if (e.target.files.length) dosyalariYukle(e.target.files); e.target.value = ''; };
+$('#temizle').onclick = temizle;
+$('#demoYukle').onclick = demoYukle;
+const birak = $('#birak');
+['dragenter', 'dragover'].forEach((o) => birak.addEventListener(o, (e) => { e.preventDefault(); birak.classList.add('uzerinde'); }));
+['dragleave', 'drop'].forEach((o) => birak.addEventListener(o, (e) => { e.preventDefault(); birak.classList.remove('uzerinde'); }));
+birak.addEventListener('drop', (e) => { if (e.dataTransfer.files.length) dosyalariYukle(e.dataTransfer.files); });
+$('#filtre').onchange = fotoTablosu;
+$('#kfoto').onchange = kalibreOnizle;
+['ex', 'ey', 'ew', 'eh', 'kx', 'ky', 'kw', 'kh', 'kr', 'kg', 'kb', 'rw', 'rh'].forEach((id) => $('#' + id).addEventListener('input', kalibreOnizle));
+$('#yenidenOlc').onclick = async () => { roiGirdiOku(); S.photos.forEach((p) => { p.olcum = null; }); await olcVeCiz(); };
+$('#phEkle').onclick = () => { const v = num($('#phV').value); if (v === null || v < 0 || v > 14) { $('#phV').focus(); return; } S.ph.push({ deney: +$('#phD').value, grup: $('#phG').value, saat: +$('#phS').value, ph: v }); $('#phV').value = ''; phCiz(); sonuclariCiz(); };
+$('#phIndir').onclick = () => { dosyaVer('ph.csv', 'deney,grup,saat,ph\r\n' + S.ph.map((p) => `${p.deney},${p.grup},${p.saat},${p.ph}`).join('\r\n'), '#phMesaj'); };
+$('#csvVirgul').onclick = () => csvIndir(',');
+$('#csvNokta').onclick = () => csvIndir(';');
+$('#dlgKapat').onclick = () => $('#dlg').close();
+$('#kopyaKapat').onclick = () => $('#dlgKopya').close();
+$('#kopyaDugme').onclick = async () => {
+   const ta = $('#kopyaMetin'), m = $('#kopyaMesaj');
+   try { await navigator.clipboard.writeText(ta.value); m.textContent = 'Kopyalandı.'; }
+   catch (e) { ta.select(); m.textContent = 'Otomatik kopyalanamadı: metin seçildi, Ctrl+C ile kopyalayın.'; }
+};
+window.addEventListener('error', (e) => { const b = $('#hataBant'); b.hidden = false; b.textContent = 'HATA: ' + e.message; });
+window.addEventListener('unhandledrejection', (e) => { const b = $('#hataBant'); b.hidden = false; b.textContent = 'HATA: ' + (e.reason?.message || e.reason); });
+
+roiGirdiYaz(); ciz();
+if (location.hash === '#demo') demoYukle();
+</script>
+</body>
+</html>

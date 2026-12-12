@@ -1,0 +1,19 @@
+# Gizli bilgiler (Wi-Fi şifresi, sayfa parolası)
+firmware/freshtrack/gizli.h
+
+# Analiz sırasında oluşan dosyalar
+analiz/foto/
+analiz/roi.json
+analiz/roi_kontrol.jpg
+analiz/sonuc.csv
+__pycache__/
+*.pyc
+
+# Arduino ve işletim sistemi geçici dosyaları
+build/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Word açıkken oluşan kilit dosyaları
+~$*

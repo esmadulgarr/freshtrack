@@ -113,7 +113,7 @@
     <div class="mesaj" id="yukMesaj" role="status"></div>
   </div>
 <div class="ozet" id="ozet"></div>
-<section class="panel"><h2>ΔE ve pH ilişkisi</h2><p class="not">Her nokta bir pH ölçüm saatidir (kapların ortalama ΔE'si).</p><div id="ozPh"></div><div class="lejant" id="ozPhL"></div></section>
+<section class="panel"><h2>ΔE ve pH ilişkisi</h2><p class="not">Her nokta bir pH ölçümüdür (pH ölçülen kabın kendi ΔE'si).</p><div id="ozPh"></div><div class="lejant" id="ozPhL"></div></section>
 <section class="panel"><h2>Soğuk ve oda karşılaştırması</h2><p class="not">Takip kaplarının (A1–A3 ve B1–B3) ortalama ΔE değeri; saat en yakın 12'ye yuvarlanır.</p><div id="ozAB"></div><div class="lejant" id="ozABL"></div></section>
 <section class="panel"><h2>İlk ve son fotoğraf</h2><div class="satir"><div><label for="ikiKap">Kap</label><select id="ikiKap"></select></div></div><div class="ikili" id="ikili"></div></section>
 <section class="panel"><h2>Etiketin renk değişimi</h2><p class="not">Her kutu bir fotoğraftır; renk, Python’un ölçtüğü Lab değeridir, altındaki sayı ΔE’dir. Kutuya tıklayınca fotoğraf açılır.</p><div class="satir"><div><label for="seritD">Deney</label><select id="seritD"></select></div></div><div id="serit"></div></section>
@@ -135,7 +135,7 @@
 </div>
 <div class="sayfa" id="s-ph">
 <h1>pH ölçümleri</h1><p class="not">Kalibre pH metre sonuçları.</p>
-<section class="panel"><p class="not">Kalibre pH metre sonuçları. <code>ph.csv</code> yüklenebilir veya elle girilebilir. Aynı deney, grup ve saat için yeni giriş düzeltme sayılır; en sonuncusu kullanılır, eski satır listede kalır.</p>
+<section class="panel"><p class="not"><code>ph.csv</code> yüklenebilir veya elle girilebilir. Aynı deney, grup ve saat için yeni giriş düzeltme sayılır; en sonuncusu kullanılır, eski satır listede kalır.</p>
   <div class="satir">
     <div><label for="phD">Deney</label><select id="phD"><option>1</option><option>2</option></select></div>
     <div><label for="phG">Grup</label><select id="phG"><option>A</option><option>B</option></select></div>
@@ -154,7 +154,7 @@
 <div class="sayfa" id="s-veri">
 <h1>Veri ve dışa aktar</h1><p class="not">Veri kalitesi, dosya kuralları ve CSV çıktısı.</p>
 <section class="panel"><h2>Veri durumu</h2><div class="kartlar" id="kartlar"></div>
-  <div id="kaliteDetay"></div></section><section class="panel"><h2>Dosya biçimleri</h2><p class="not">ESP32-CAM'in SD karta yazdığı dosyalar: <code>/foto/D1_A2_2026-12-09_090012.jpg</code> (deney, kap, tarih, saat); <code>sicaklik.csv</code> (<code>zaman,buzdolabi_C,oda_C,nem_yuzde,durum</code>); <code>cekimler.csv</code> (<code>zaman,deney,kap,dosya</code>). pH sayfadan girilir ya da <code>ph.csv</code> (<code>deney,grup,saat,ph</code>) yüklenir. Zaman <code>YYYY-MM-DD HH:MM:SS</code> yerel saattir (UTC+3). İnternetsiz çalışırken yazılan <code>saat_yok_...</code> kayıtlarının saati bilinmez; analize girmez, sayısı aşağıda gösterilir.</p>
+  <div id="kaliteDetay"></div></section><section class="panel"><h2>Dosya biçimleri</h2><p class="not">ESP32-CAM'in SD karta yazdığı dosyalar: <code>/foto/D1_A2_2026-12-09_090012.jpg</code> (deney, kap, tarih, saat); <code>sicaklik.csv</code> (<code>zaman,buzdolabi_C,oda_C,nem_yuzde,durum</code>); <code>cekimler.csv</code> (<code>zaman,deney,kap,dosya</code>). pH sayfadan girilir ya da <code>ph.csv</code> (<code>deney,kap,saat,ph</code>) yüklenir. Zaman <code>YYYY-MM-DD HH:MM:SS</code> yerel saattir (UTC+3). İnternetsiz çalışırken yazılan <code>saat_yok_...</code> kayıtlarının saati bilinmez; analize girmez, sayısı aşağıda gösterilir.</p>
 
   <details>
     <summary>Dosya adı ve kod kuralları</summary>
@@ -162,10 +162,10 @@
     <ul class="not">
       <li>Deney <b>1</b> ve <b>2</b>: asıl deney. Kap A (soğuk), B (oda), C (boş kontrol).</li>
       <li>Deney <b>0</b>: deneme çekimi. Aynı kabı art arda 5 kez çekerseniz R1 (tekrarlanabilirlik) bununla hesaplanır, örneğin deney 0, kap A1.</li>
-      <li>Deney <b>9</b>: sıvı testi (R9). Kap A = sirke, B = su, C = gazlı su (her biri için 3 kap).</li>
+      <li>Deney <b>9</b>: sıvı testi (R9). Kap A = sirke, B = su, C = karbonatlı su (her biri için 3 kap).</li>
       <li>Ortam sıcaklığı: A kapları ve C1–C3 buzdolabı sensöründen, diğerleri oda sensöründen okunur.</li>
     </ul>
-  </details></section><section class="panel"><h2>Dışa aktar (R12)</h2><p class="not">Her fotoğraf bir satırdır. pH yalnızca 24/48/72. saat fotoğraflarında dolu olur. Kaydet'e basınca tarayıcı onay ister; kaydedilemezse metin kutusu açılır, oradan kopyalayabilirsiniz.</p>
+  </details></section><section class="panel"><h2>Dışa aktar (R12)</h2><p class="not">Her fotoğraf bir satırdır. pH yalnızca pH ölçülen kabın (A4–A6, B4–B6) o saatteki fotoğrafında dolu olur. Kaydet'e basınca tarayıcı onay ister; kaydedilemezse metin kutusu açılır, oradan kopyalayabilirsiniz.</p>
   <div class="satir"><button id="csvVirgul">CSV kaydet (virgül)</button><button class="ikincil" id="csvNokta">CSV kaydet (noktalı virgül, Türkçe Excel)</button></div>
   <div class="mesaj" id="disMesaj" role="status"></div></section>
 </div>
@@ -235,8 +235,8 @@ const S = {
    py: new Map(), photos: [], temps: [], ph: [], log: [], sicHam: [], zamansiz: [], sicSay: null, demo: false,
    maxBosluk: 900, esik: 10,
 };
-const DESEN_DENEY = /^D(\d+)-([ABC])(\d+)$/, DESEN_SIVI = /^S-(SIRKE|SU|GAZLI)(\d+)$/;
-const SIVI_AD = { A: 'SIRKE', B: 'SU', C: 'GAZLI' };
+const DESEN_DENEY = /^D(\d+)-([ABC])(\d+)$/, DESEN_SIVI = /^S-(SIRKE|SU|KARBONATLI)(\d+)$/;
+const SIVI_AD = { A: 'SIRKE', B: 'SU', C: 'KARBONATLI' };
 function numuneAyir(k) {
    let m = DESEN_DENEY.exec(k);
    if (m) {
@@ -312,7 +312,7 @@ async function dosyalariYukle(liste) {
       logN += satir.length;
     }
     else if (ad.includes('foto_log') || ad.includes('fotolog')) { logEkle(satir); logN += satir.length; }
-    else if (ad.includes('ph')) { satir.forEach((s) => { const p = { deney: +s.deney, grup: (s.grup || (s.kap || '').charAt(0)).toUpperCase(), saat: +s.saat, ph: num(s.ph) }; if (p.ph !== null && [1, 2].includes(p.deney) && ['A', 'B'].includes(p.grup)) { S.ph.push(p); phN++; } }); }
+    else if (ad.includes('ph')) { satir.forEach((s) => { const p = { deney: +s.deney, grup: (s.grup || (s.kap || '').charAt(0)).toUpperCase(), saat: +s.saat, ph: num(s.ph) }; p.kap = (s.kap || phKap(p.grup, p.saat)).toUpperCase(); if (p.ph !== null && [1, 2].includes(p.deney) && ['A', 'B'].includes(p.grup)) { S.ph.push(p); phN++; } }); }
     else atlanan.push(d.name);
   }
   if (temp) sicaklikKur();
@@ -393,10 +393,18 @@ function grupDeger(deney, grup, hedef) {
   }
   return Object.fromEntries(Object.entries(en).map(([k, v]) => [k, v.de]));
 }
-function phSon() { const m = new Map(); S.ph.forEach((p) => m.set(`${p.deney}|${p.grup}|${p.saat}`, p.ph)); return m; }
+const PH_TOL = 2;   // analiz2.py ile aynı: pH saatine en fazla ±2 saat
+const phKap = (grup, saat) => `${grup}${saat / 24 + 3}`;   // 24 → 4, 48 → 5, 72 → 6
+function kabinFotosu(deney, kap, saat) {
+  let en = null;
+  for (const p of S.photos) if (p.numune === `D${deney}-${kap}` && p.de != null && Math.abs(p.saat - saat) <= PH_TOL && (!en || Math.abs(p.saat - saat) < Math.abs(en.saat - saat))) en = p;
+  return en;
+}
+function phSon() { const m = new Map(); S.ph.forEach((p) => { if (p.kap === phKap(p.grup, p.saat)) m.set(`${p.deney}|${p.grup}|${p.saat}`, p.ph); }); return m; }
 function r2() {
   const sat = [1, 2].map((d) => {
-    const A = grupDeger(d, 'A', 48), B = grupDeger(d, 'B', 48), o = { deney: d, A, B, gecti: null };
+    const takip = (x) => Object.fromEntries(Object.entries(x).filter(([k]) => numuneAyir(k).no <= 3));
+    const A = takip(grupDeger(d, 'A', 48)), B = takip(grupDeger(d, 'B', 48)), o = { deney: d, A, B, gecti: null };
     if (Object.keys(A).length >= 3 && Object.keys(B).length >= 3) {
       o.fark = ort(Object.values(B)) - ort(Object.values(A));
       o.hepsi = Math.min(...Object.values(B)) > Math.max(...Object.values(A));
@@ -415,8 +423,8 @@ function r3() {
 function r45() {
   const ph = phSon(), ciftler = [];
   for (const d of [1, 2]) for (const g of ['A', 'B']) for (const sa of [24, 48, 72]) {
-    const de = Object.values(grupDeger(d, g, sa)), p = ph.get(`${d}|${g}|${sa}`);
-    if (de.length && p != null) ciftler.push({ d, g, sa, de: ort(de), n: de.length, ph: p });
+    const kap = phKap(g, sa), foto = kabinFotosu(d, kap, sa), p = ph.get(`${d}|${g}|${sa}`);
+    if (foto && p != null) ciftler.push({ d, g, sa, kap, de: foto.de, ph: p });
   }
   const r = pearson(ciftler.map((c) => c.de), ciftler.map((c) => c.ph));
   return { ciftler, r, r4: ciftler.length >= 12, r5: r === null ? null : r >= 0.7 };
@@ -440,14 +448,16 @@ function r1(numune) {
   return { gecti: Math.max(...c) < 2, max: Math.max(...c), c, n: 5 };
 }
 function r6() {
-  const T = S.temps; if (!T.length) return { gecti: null };
-  const bas = T[0].t, bit = bas + 72 * 3600, beklenen = 864, esik = Math.ceil(0.95 * beklenen);
-  const say = { buz: 0, oda: 0 }; T.forEach((r) => { if (r.t >= bas && r.t < bit) {
-    if (r.buz != null) say.buz++;
-    if (r.oda != null) say.oda++;
-  } });
-  const tam = T[T.length - 1].t >= bit - 300;
-  return { bas, bit, beklenen, esik, say, tam, gecti: tam ? (say.buz >= esik && say.oda >= esik) : null };
+  const T = S.temps; if (!T.length) return { gecti: null, pencereler: [] };
+  const beklenen = 864, esik = Math.ceil(0.95 * beklenen);
+  const baslar = [1, 2].map((d) => ({ d, t: Math.min(...S.photos.filter((p) => p.tur === 'deney' && p.deney === d).map((p) => p.t)) })).filter((x) => Number.isFinite(x.t));
+  const pencereler = (baslar.length ? baslar : [{ d: 1, t: T[0].t }]).map(({ d, t: bas }) => {
+    const bit = bas + 72 * 3600, say = { buz: 0, oda: 0 };
+    T.forEach((r) => { if (r.t >= bas && r.t < bit) { if (r.buz != null) say.buz++; if (r.oda != null) say.oda++; } });
+    const tam = T[T.length - 1].t >= bit - 300;
+    return { d, bas, bit, say, tam, gecti: tam ? (say.buz >= esik && say.oda >= esik) : null };
+  });
+  return { beklenen, esik, pencereler, gecti: pencereler.some((x) => x.gecti === null) ? null : pencereler.every((x) => x.gecti) };
 }
 function r8() {
   const sec = S.photos.filter((p) => p.numune.startsWith('D'));
@@ -456,9 +466,10 @@ function r8() {
 }
 function r10() {
   const cek = S.log.filter((r) => r._cekimler), satirlar = S.log.filter((r) => num(r.sure_ms) !== null);
-  const t = satirlar.filter((r) => (r.numune_kodu || '').toUpperCase().startsWith('D0-')), kume = t.length ? t : satirlar;
-  const ok = kume.filter((r) => num(r.sure_ms) <= 30000).length, gerek = Math.ceil(0.95 * kume.length);
-  return { n: kume.length, ok, gerek, gecti: kume.length >= 40 ? ok >= gerek : null, filtreli: t.length > 0, sureYok: cek.length > 0 && !satirlar.length };
+  const zaman = (r) => zamanOku(r.cekim_zamani) ?? Infinity;
+  const kume = satirlar.filter((r) => /^D[12]-/i.test(r.numune_kodu || '')).sort((a, b) => zaman(a) - zaman(b)).slice(0, 40);
+  const ok = kume.filter((r) => num(r.sure_ms) <= 30000).length, gerek = 38;
+  return { n: kume.length, ok, gerek, gecti: kume.length >= 40 ? ok >= gerek : null, sureYok: cek.length > 0 && !satirlar.length };
 }
 function tutarlilik() {
   const logAd = new Set(S.log.filter((r) => r._cekimler).map((r) => baz(r.dosya)).filter(Boolean));
@@ -650,19 +661,20 @@ function sonuclariCiz() {
   ${tab(['Kap', 'Ölçüm', 'En büyük ΔE'], Object.entries(a3.k).sort((a, b) => sirala(a[0], b[0])).map(([k, v]) => [esc(k), v.n, f(v.max)]))}
   <p>Kap sayısı: ${a3.say} (deney başına 6 beklenir) · ${rozet(a3.gecti)}</p>
   <h3>R4 ve R5: ΔE–pH çiftleri (R4: en az 12 çift; R5: Pearson r ≥ 0,7)</h3>
-  ${tab(['Deney', 'Grup', 'Saat', 'ΔE (grup ort.)', 'Kap', 'pH'], a45.ciftler.map((c) => [c.d, c.g, c.sa, f(c.de), c.n, f(c.ph)]))}
+  ${tab(['Deney', 'Grup', 'Saat', 'Kap', 'ΔE', 'pH'], a45.ciftler.map((c) => [c.d, c.g, c.sa, c.kap, f(c.de), f(c.ph)]))}
   <p>Çift sayısı: <b>${a45.ciftler.length} / 12</b> ${rozet(a45.r4)} · Pearson r: <b>${f(a45.r, 3)}</b> ${rozet(a45.r5)}</p>
   ${a45.ciftler.length && a45.ciftler.length < 12 ? '<p class="not">Çift sayısı 12\'den az: sonuç yalnızca ön bulgudur (RK7).</p>' : ''}
   <div id="gPh"></div><div class="lejant" id="lPh"></div>
   <h3>R6: 72 saatte sensör başına en az 821 / 864 geçerli kayıt</h3>
-  <p>${rozet(a6.gecti)} ${a6.say ? `· buzdolabı: <b>${a6.say.buz}</b>, oda: <b>${a6.say.oda}</b> (beklenen ${a6.beklenen}, gerekli en az ${a6.esik}); pencere ${zStr(a6.bas)} – ${zStr(a6.bit)}${a6.tam ? '' : ' (72 saatlik pencere henüz dolmamış)'}` : '· sıcaklık verisi yok'}</p>
+  <p>${rozet(a6.gecti)} ${a6.pencereler.length ? `· beklenen ${a6.beklenen}, gerekli en az ${a6.esik}` : '· sıcaklık verisi yok'}</p>
+  ${a6.pencereler.map((w) => `<p class="not">Deney ${w.d}: buzdolabı: <b>${w.say.buz}</b>, oda: <b>${w.say.oda}</b>; pencere ${zStr(w.bas)} – ${zStr(w.bit)}${w.tam ? '' : ' (72 saatlik pencere henüz dolmamış)'}</p>`).join('')}
   <h3>R8: fotoğrafların en az %95'inde çekim anına ≤ 5 dakika uzakta sıcaklık kaydı (D kapları)</h3>
   <p>${rozet(a8.gecti)} · ${a8.es} / ${a8.n} fotoğraf eşleşti (gerekli en az ${a8.gerek})</p>
-  <h3>R9: üç sıvı grubu (sirke, su, gazlı su) arasında ΔE ≥ 5</h3>
+  <h3>R9: üç sıvı grubu (sirke, su, karbonatlı su) arasında ΔE ≥ 5</h3>
   ${tab(['Gruplar', 'ΔE'], a9.ciftler.map((c) => [esc(c.g.join(' – ')), f(c.de)]))}
   <p>${rozet(a9.gecti)} ${Object.keys(a9.say).length ? '· kap sayıları: ' + Object.entries(a9.say).map(([g, n]) => `${esc(g)}: ${n}`).join(', ') : '· deney 9 fotoğrafı yok'}</p>
-  <h3>R10: çekim süresi ≤ 30 sn, 40 denemede en az 38 başarı</h3>
-  <p>${rozet(a10.gecti)} · ${a10.sureYok ? 'cekimler.csv içinde <code>sure_ms</code> sütunu yok: çekim süresi bu dosyadan ölçülemez.' : `${a10.ok} / ${a10.n} deneme 30 sn içinde (gerekli en az ${a10.gerek})${a10.filtreli ? ' · yalnız deney 0 satırları' : ''}${a10.n && a10.n < 40 ? ' · 40 deneme tamamlanmamış' : ''}`}</p>
+  <h3>R10: asıl deneyin ilk 40 çekiminde süre ≤ 30 sn (en az 38 başarı)</h3>
+  <p>${rozet(a10.gecti)} · ${a10.sureYok ? 'cekimler.csv içinde <code>sure_ms</code> sütunu yok: çekim süresi bu dosyadan ölçülemez.' : `${a10.ok} / ${a10.n} deneme 30 sn içinde (gerekli en az ${a10.gerek})${a10.n && a10.n < 40 ? ' · 40 deneme tamamlanmamış' : ''}`}</p>
   <h3>R10 yardımcı kontrol: fotoğraf dosyası ile çekim kaydı eşleşiyor mu</h3>
   ${tutHtml}
   <h3>R11: 10 °C üstünde geçen toplam süre (beklenen 3 sa 45 dk – 4 sa 15 dk)</h3>
@@ -690,7 +702,7 @@ function sonuclariCiz() {
   }
 }
 function phCiz() {
-  $('#phTablo').innerHTML = S.ph.length ? tab(['#', 'Deney', 'Grup', 'Saat', 'pH'], S.ph.map((p, i) => [i + 1, p.deney, p.grup, p.saat, f(p.ph)])) : '<p class="not">Henüz pH girilmedi.</p>';
+  $('#phTablo').innerHTML = S.ph.length ? tab(['#', 'Deney', 'Kap', 'Saat', 'pH'], S.ph.map((p, i) => [i + 1, p.deney, esc(p.kap), p.saat, f(p.ph)])) : '<p class="not">Henüz pH girilmedi.</p>';
 }
 function fotoTablosu() {
   const sec = $('#filtre'), onceki = sec.value, kaplar = ['Tümü', ...[...new Set(S.photos.map((p) => p.numune))].sort(sirala)];
@@ -732,7 +744,7 @@ function csvIndir(ay) {
   const hucre = (v) => { const s = v == null ? '' : String(v); return /[",;\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const satir = S.photos.map((p) => {
     let pv = null;
-    if (p.tur === 'deney' && p.saat != null && (p.grup === 'A' || p.grup === 'B')) for (const h of [24, 48, 72]) if (Math.abs(p.saat - h) <= TOL) { pv = ph.get(`${p.deney}|${p.grup}|${h}`) ?? null; break; }
+    if (p.tur === 'deney' && p.saat != null && (p.grup === 'A' || p.grup === 'B')) for (const h of [24, 48, 72]) if (kabinFotosu(p.deney, phKap(p.grup, h), h) === p) { pv = ph.get(`${p.deney}|${p.grup}|${h}`) ?? null; break; }
     const nem = enYakin(p.t, p.sensor === 'oda' ? 'oda' : 'buz');
     return [p.file.name, p.numune, zTam(p.t), p.saat == null ? '' : p.saat.toFixed(2), p.de == null ? '' : p.de.toFixed(3), p.tr ? SENSOR_AD[p.sensor] : '', p.ortam ?? '', p.buzDeger ?? '', p.odaDeger ?? '', (p.sensor === 'oda' && nem?.nem != null) ? nem.nem : '', p.tFarkDk == null ? '' : p.tFarkDk.toFixed(1), p.ustSa == null ? '' : p.ustSa.toFixed(2), pv ?? '', [...p.uyari, p.hata].filter(Boolean).join('; ')];
   });
@@ -765,7 +777,7 @@ async function demoUret() {
   });
   for (const d of [1, 2]) for (const [g, adet] of [['A', 3], ['B', 3], ['C', 6]]) for (let i = 1; i <= adet; i++) for (const sa of [0, 12, 24, 36, 48, 60, 72]) dosyalar.push(await foto(d, `${g}${i}`, sa));
   for (let i = 0; i < 5; i++) dosyalar.push(await foto(0, 'A1', 80 + i / 60, 0)); // R1: deney 0, art arda 5 çekim
-  for (const [g, kd] of [['A', -6], ['B', 0], ['C', 7]]) for (let i = 1; i <= 3; i++) dosyalar.push(await foto(9, `${g}${i}`, 90, kd));    // R9: deney 9, sirke / su / gazlı su
+  for (const [g, kd] of [['A', -6], ['B', 0], ['C', 7]]) for (let i = 1; i <= 3; i++) dosyalar.push(await foto(9, `${g}${i}`, 90, kd));    // R9: deney 9, sirke / su / karbonatlı su
   let sic = 'zaman,buzdolabi_C,oda_C,nem_yuzde,durum\n';
   for (let i = 0; i <= 100 * 12; i++) {
     const tt = t0 + i * 300, sa = i / 12; if (sa >= 30 && sa < 30 + 40 / 60) continue;
@@ -804,8 +816,8 @@ const birak = $('#birak');
 ['dragleave', 'drop'].forEach((o) => birak.addEventListener(o, (e) => { e.preventDefault(); birak.classList.remove('uzerinde'); }));
 birak.addEventListener('drop', (e) => { if (e.dataTransfer.files.length) dosyalariYukle(e.dataTransfer.files); });
 $('#filtre').onchange = fotoTablosu;
-$('#phEkle').onclick = () => { const v = num($('#phV').value); if (v === null || v < 0 || v > 14) { $('#phV').focus(); return; } S.ph.push({ deney: +$('#phD').value, grup: $('#phG').value, saat: +$('#phS').value, ph: v }); $('#phV').value = ''; phCiz(); sonuclariCiz(); ozetCiz(); };
-$('#phIndir').onclick = () => { dosyaVer('ph.csv', 'deney,grup,saat,ph\r\n' + S.ph.map((p) => `${p.deney},${p.grup},${p.saat},${p.ph}`).join('\r\n'), '#phMesaj'); };
+$('#phEkle').onclick = () => { const v = num($('#phV').value); if (v === null || v < 0 || v > 14) { $('#phV').focus(); return; } const g = $('#phG').value, sa = +$('#phS').value; S.ph.push({ deney: +$('#phD').value, grup: g, saat: sa, kap: phKap(g, sa), ph: v }); $('#phV').value = ''; phCiz(); sonuclariCiz(); ozetCiz(); };
+$('#phIndir').onclick = () => { dosyaVer('ph.csv', 'deney,kap,saat,ph\r\n' + S.ph.map((p) => `${p.deney},${p.kap},${p.saat},${p.ph}`).join('\r\n'), '#phMesaj'); };
 $('#csvVirgul').onclick = () => csvIndir(',');
 $('#csvNokta').onclick = () => csvIndir(';');
 $('#dlgKapat').onclick = () => $('#dlg').close();
@@ -833,7 +845,7 @@ const EN = [
 ["klasöründeki fotoğraflar,","folder photos,"],
 ["çıktısı","output"],["ve varsa","and, if any,"],
 [". Dosyaları buraya sürükleyip de bırakabilirsiniz.",". You can also drag and drop the files here."],
-["Her nokta bir pH ölçüm saatidir (kapların ortalama ΔE'si).","Each point is one pH measurement time (average ΔE of the containers)."],
+["Her nokta bir pH ölçümüdür (pH ölçülen kabın kendi ΔE'si).","Each point is one pH measurement (ΔE of the measured container)."],
 ["Grafik için hem ΔE hem pH değeri gerekli (ph.csv yükleyin).","The chart needs both ΔE and pH values (load ph.csv)."],
 [/Takip kaplarının \((.+?) ve (.+?)\) ortalama ΔE değeri; saat en yakın 12'ye yuvarlanır\./,"Average ΔE of the tracking containers ($1 and $2); time is rounded to the nearest 12 h."],
 ["Her kutu bir fotoğraftır; renk, Python’un ölçtüğü Lab değeridir, altındaki sayı ΔE’dir. Kutuya tıklayınca fotoğraf açılır.","Each box is one photo; its colour is the Lab value measured by Python and the number below is ΔE. Click a box to open the photo."],
@@ -855,11 +867,11 @@ const EN = [
 ["R6: 72 saatte sensör başına en az","R6: in 72 hours each sensor needs at least"],["geçerli kayıt","valid records"],
 ["R8: fotoğrafların en az %95'inde çekim anına ≤ 5 dakika uzakta sıcaklık kaydı (D kapları)","R8: at least 95% of photos have a temperature record within 5 minutes (D containers)"],
 [/fotoğraf eşleşti \(gerekli en az (\d{1,9})\)/,"photos matched (at least $1 needed)"],
-["R9: üç sıvı grubu (sirke, su, gazlı su) arasında ΔE ≥ 5","R9: ΔE ≥ 5 between the three liquid groups (vinegar, water, soda water)"],
+["R9: üç sıvı grubu (sirke, su, karbonatlı su) arasında ΔE ≥ 5","R9: ΔE ≥ 5 between the three liquid groups (vinegar, water, bicarbonate water)"],
 ["· deney 9 fotoğrafı yok","· no experiment 9 photos"],["· kap sayıları:","· containers per group:"],
-["R10: çekim süresi ≤ 30 sn, 40 denemede en az 38 başarı","R10: capture time ≤ 30 s, at least 38 successes in 40 trials"],
+["R10: asıl deneyin ilk 40 çekiminde süre ≤ 30 sn (en az 38 başarı)","R10: capture time ≤ 30 s in the first 40 shots of the main experiment (at least 38 successes)"],
 [/deneme 30 sn içinde \(gerekli en az (\d{1,9})\)/,"trials within 30 s (at least $1 needed)"],
-["yalnız deney 0 satırları","experiment 0 rows only"],["40 deneme tamamlanmamış","40 trials not yet done"],
+["40 deneme tamamlanmamış","40 trials not yet done"],
 ["· cekimler.csv içinde","· cekimler.csv has no"],["sütunu yok: çekim süresi bu dosyadan ölçülemez.","column: capture time cannot be measured from this file."],
 ["R12 yardımcı kontrol: fotoğraf dosyası ile çekim kaydı eşleşiyor mu","R12 helper check: do photo files match the capture log"],
 [/· cekimler\.csv'de (\d{1,9}) kayıt, kartta (\d{1,9}) fotoğraf/,"· $1 records in cekimler.csv, $2 photos on the card"],
@@ -875,9 +887,9 @@ const EN = [
 [", dosya adına ve",", typed on the camera page, go into the file name and"],["'ye aynen geçer. Panel şu kuralı uygular:","as written. The panel applies this rule:"],
 [": asıl deney. Kap A (soğuk), B (oda), C (boş kontrol).",": main experiment. Containers A (cold), B (room), C (blank control)."],
 [": deneme çekimi. Aynı kabı art arda 5 kez çekerseniz R1 (tekrarlanabilirlik) bununla hesaplanır, örneğin deney 0, kap A1.",": test shots. Photograph one container 5 times in a row to compute R1 (repeatability), e.g. experiment 0, container A1."],
-[": sıvı testi (R9). Kap A = sirke, B = su, C = gazlı su (her biri için 3 kap).",": liquid test (R9). Container A = vinegar, B = water, C = soda water (3 containers each)."],
+[": sıvı testi (R9). Kap A = sirke, B = su, C = karbonatlı su (her biri için 3 kap).",": liquid test (R9). Container A = vinegar, B = water, C = bicarbonate water (3 containers each)."],
 ["Ortam sıcaklığı: A kapları ve C1–C3 buzdolabı sensöründen, diğerleri oda sensöründen okunur.","Ambient temperature: A containers and C1–C3 use the fridge sensor, the rest use the room sensor."],
-["Her fotoğraf bir satırdır. pH yalnızca 24/48/72. saat fotoğraflarında dolu olur. Kaydet'e basınca tarayıcı onay ister; kaydedilemezse metin kutusu açılır, oradan kopyalayabilirsiniz.","One row per photo. pH is filled only for hour 24/48/72 photos. The browser asks for confirmation when saving; if saving fails a text box opens so you can copy."],
+["Her fotoğraf bir satırdır. pH yalnızca pH ölçülen kabın (A4–A6, B4–B6) o saatteki fotoğrafında dolu olur. Kaydet'e basınca tarayıcı onay ister; kaydedilemezse metin kutusu açılır, oradan kopyalayabilirsiniz.","One row per photo. pH is filled only for the photo of the measured container (A4–A6, B4–B6) at that hour. The browser asks for confirmation when saving; if saving fails a text box opens so you can copy."],
 ["CSV kaydet (noktalı virgül, Türkçe Excel)","Save CSV (semicolon, Turkish Excel)"],["CSV kaydet (virgül)","Save CSV (comma)"],["ph.csv kaydet","Save ph.csv"],
 [/Hazır: (\d{1,9}) \/ (\d{1,9}) fotoğrafın Python sonucu var\./,"Ready: $1 / $2 photos have a Python result."],
 ["Fotoğraflar yüklendi. ΔE için sonuc.csv dosyasını da yükleyin (önce analiz.py çalıştırın).","Photos loaded. For ΔE also load sonuc.csv (run analiz.py first)."],
@@ -905,7 +917,7 @@ const EN = [
 ["Veri eksik","Missing data"],["Sağlanmadı","Not met"],["Sağlandı","Met"],["Sonuç","Result"],["Genel:","Overall:"],["Evet","Yes"],["Hayır","No"],
 ["A: soğuk","A: cold"],["B: oda","B: room"],["C: boş kontrol","C: blank control"],["Diğer (sıvı, deneme)","Other (liquid, test)"],["A kapları","A containers"],["B kapları","B containers"],["B tümü > A tümü","All B > all A"],["Kap sayısı","Containers"],
 ["Buzdolabı","Fridge"],["buzdolabı","fridge"],["Oda °C","Room °C"],["Oda (DHT)","Room (DHT)"],["Oda","Room"],["oda","room"],["ortam","ambient"],["Ortam sensörü","Ambient sensor"],["Ortam °C","Ambient °C"],["Ortam","Ambient"],
-["Sıvı testi","Liquid test"],["Deneme","Test"],["deneme","trials"],["GAZLI","SODA"],["SIRKE","VINEGAR"],["SU","WATER"],
+["Sıvı testi","Liquid test"],["Deneme","Test"],["deneme","trials"],["KARBONATLI","BICARB"],["SIRKE","VINEGAR"],["SU","WATER"],
 ["Çekim zamanı","Capture time"],["Fotoğraf","Photo"],["fotoğrafı","photo"],["fotoğraf","photos"],["Foto","Photo"],["Numune","Sample"],["Ölçüm","Measurements"],["Kap","Container"],["Deney","Experiment"],["deney","experiment"],["Grup","Group"],["grup","group"],["Gruplar","Groups"],["Saat","Hour"],["saat","h"],["Saati yok","No time"],["Toplam satır","Total rows"],["durum = ok","status = ok"],["DS18B20 hatası","DS18B20 errors"],["DHT hatası","DHT errors"],
 ["Başlangıç","Start"],["Bitiş","End"],["Süre (dk)","Duration (min)"],["Sensör","Sensor"],["Hesapla","Calculate"],["Tümü","All"],["Ekle","Add"],["Kapat","Close"],["Kopyala","Copy"],["Not","Note"],
 ["İlk","First"],["Son","Last"],["beklenen","expected"],["gerekli en az","at least"],["pencere","window"],["kayıt","records"],["nokta","points"],["sa","h"],["dk","min"],["sn","s"],["üstü","above"],["ve","and"],

@@ -11,13 +11,15 @@
 #include <DHT.h>
 
 // ===== Kendi bilgilerinizi yazın =====
-// Wi-Fi adi, sifresi ve sayfa parolasi gizli.h dosyasindadir (GitHub'a yuklenmez).
-// Ilk kurulumda gizli_ornek.h dosyasini kopyalayip adini gizli.h yapin ve doldurun.
-#include "gizli.h"
+// Telefon hotspot'unun adi ve sifresi (2,4 GHz, WPA2). Yuklemeden once yazin.
+const char *WIFI_ADI = "HOTSPOT_ADINI_YAZ";
+const char *WIFI_SIFRE = "HOTSPOT_SIFRESINI_YAZ";
+const char *SAYFA_KULLANICI = "freshtrack";
+const char *SAYFA_PAROLA = "parola123";   // istege bagli degistirin
 
 // ===== Ölçüm aralığı =====
-// Deneme için 10000 (10 sn), gerçek deney için 300000 (5 dk)
-const unsigned long ARALIK_MS = 10000UL;
+// Gerçek deney: 300000 (5 dk). Deneme için 10000 (10 sn) yapılabilir.
+const unsigned long ARALIK_MS = 300000UL;
 
 // ===== Kamera sabit ayarlari =====
 // /ayar?aec=..&gain=..&wb=..&flip=..&mirror=..&zoom=.. ile tarayicidan denenir.
@@ -571,6 +573,8 @@ void setup() {
   configTime(3 * 3600, 0, "pool.ntp.org", "time.google.com");
 
   // Wi-Fi: en fazla 20 sn bekler, gelmezse kayit yine de baslar
+  WiFi.mode(WIFI_STA);
+  WiFi.setAutoReconnect(true);
   WiFi.begin(WIFI_ADI, WIFI_SIFRE);
   WiFi.setSleep(false);
   Serial.print("WiFi baglaniyor");
@@ -620,8 +624,10 @@ void loop() {
     olcumYap();
   }
 
+  // Wi-Fi koparsa 30 sn'de bir baglantiyi bastan kurar (hotspot kapatilip acilinca sayfa geri gelsin).
   if (WiFi.status() != WL_CONNECTED && simdi - sonWifiDeneme > 30000UL) {
     sonWifiDeneme = simdi;
-    WiFi.reconnect();
+    WiFi.disconnect();
+    WiFi.begin(WIFI_ADI, WIFI_SIFRE);
   }
 }
